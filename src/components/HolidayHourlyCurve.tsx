@@ -26,7 +26,7 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
   dataset,
   selectedLocationId,
 }) => {
-  const [metric, setMetric] = useState<CurveMetric>('temp');
+  const [metric, setMetric] = useState<CurveMetric>('snowProb');
   const isLight = theme === 'light';
   const location = getLocationById(selectedLocationId);
   const bundle = dataset.locations[selectedLocationId];
@@ -156,9 +156,9 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
+              { id: 'snowProb', label: 'Snow Chance' },
               { id: 'temp', label: 'Temp' },
               { id: 'wetbulb', label: 'Wet-Bulb' },
-              { id: 'snowProb', label: 'Snow Chance' },
               { id: 'snowLevel', label: 'Snow Level' },
             ] as const
           ).map((tab) => (

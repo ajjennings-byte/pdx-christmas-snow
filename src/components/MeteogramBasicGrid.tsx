@@ -63,7 +63,7 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
 }) => {
   const isLight = theme === 'light';
   const location = getLocationById(locationId);
-  const [mode, setMode] = useState<MatrixMode>('overview');
+  const [mode, setMode] = useState<MatrixMode>('snow');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const masterTimeline = useMemo(() => {
@@ -136,8 +136,8 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
         >
           {(
             [
-              { id: 'overview', label: 'Temp & Sky' },
               { id: 'snow', label: 'Snow & Rain' },
+              { id: 'overview', label: 'Temp & Sky' },
               { id: 'wind', label: 'Wind' },
               { id: 'detailed', label: 'Full Rows' },
             ] as const
