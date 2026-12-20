@@ -3,6 +3,7 @@ import { getLocationById } from '../config/locations';
 import { LocationForecastBundle } from '../types/weather';
 
 interface EnsemblePlumeChartProps {
+  theme: 'dark' | 'light';
   bundle: LocationForecastBundle;
   locationId: string;
   christmasEveDate: string;
@@ -10,11 +11,13 @@ interface EnsemblePlumeChartProps {
 }
 
 export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
+  theme,
   bundle,
   locationId,
   christmasEveDate,
   christmasDayDate,
 }) => {
+  const isLight = theme === 'light';
   const location = getLocationById(locationId);
   const bands = useMemo(
     () => bundle.ensembleHourly.filter((_, i) => i % 3 === 0),
@@ -23,7 +26,7 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
 
   if (bands.length < 4) {
     return (
-      <div className="rounded-2xl bg-[#121418] p-6 text-center text-sm text-zinc-400">
+      <div className="wx-inset rounded-2xl p-6 text-center text-sm text-[var(--text-muted)]">
         Ensemble runs are currently refreshing for {location.name}.
       </div>
     );
@@ -100,11 +103,15 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
     }
   });
 
+  const gridLineColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.07)';
+  const axisLabelColor = isLight ? '#64748b' : '#71717a';
+  const holidayTextColor = isLight ? '#0f172a' : '#f4f4f5';
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
         <div>
-          <span className="font-medium text-zinc-200">
+          <span className="font-medium text-[var(--text-primary)]">
             {bundle.ensembleTotalMembers} individual ensemble members:
           </span>{' '}
           ECMWF ({bundle.ensembleFamilyCounts.ecmwf}) · NOAA GEFS ({bundle.ensembleFamilyCounts.gfs}) ·
@@ -113,23 +120,25 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
 
         <div className="flex flex-wrap items-center gap-4">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-3 rounded-xs bg-sky-400/25" /> 10th–90th %
+            <span className="inline-block h-2.5 w-3 rounded-xs bg-sky-500/25" /> 10th–90th %
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-sky-300" /> Median
+            <span className="inline-block h-0.5 w-4 bg-sky-500" /> Median
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-t border-dashed border-amber-300" />{' '}
+            <span className="inline-block h-0.5 w-4 border-t border-dashed border-amber-500" />{' '}
             Coldest Snow Outlier
           </span>
         </div>
       </div>
 
       {/* Cumulative Snowfall Spread */}
-      <div className="rounded-2xl bg-[#121418] p-4">
+      <div className="wx-inset rounded-2xl border border-[var(--border-subtle)] p-4">
         <div className="mb-2 flex items-center justify-between text-xs">
-          <span className="font-medium text-zinc-200">Cumulative Snowfall Spread (inches)</span>
-          <span className="tnum text-zinc-400">
+          <span className="font-medium text-[var(--text-primary)]">
+            Cumulative Snowfall Spread (inches)
+          </span>
+          <span className="tnum text-[var(--text-muted)]">
             Max single run: {bands[bands.length - 1]?.cumSnowMaxIn.toFixed(1)}&quot;
           </span>
         </div>
@@ -142,7 +151,7 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                 y={padT}
                 width={xAt(eveIndices[eveIndices.length - 1]) - xAt(eveIndices[0])}
                 height={snowH - padT - padB}
-                fill="rgba(56, 189, 248, 0.06)"
+                fill="rgba(14, 165, 233, 0.08)"
               />
             )}
             {dayIndices.length > 1 && (
@@ -151,7 +160,7 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                 y={padT}
                 width={xAt(dayIndices[dayIndices.length - 1]) - xAt(dayIndices[0])}
                 height={snowH - padT - padB}
-                fill="rgba(251, 191, 36, 0.06)"
+                fill="rgba(245, 158, 11, 0.08)"
               />
             )}
 
@@ -160,18 +169,12 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
               const y = ySnow(val);
               return (
                 <g key={frac}>
-                  <line
-                    x1={padL}
-                    x2={width - padR}
-                    y1={y}
-                    y2={y}
-                    stroke="rgba(255, 255, 255, 0.07)"
-                  />
+                  <line x1={padL} x2={width - padR} y1={y} y2={y} stroke={gridLineColor} />
                   <text
                     x={padL - 8}
                     y={y + 3}
                     textAnchor="end"
-                    fill="#71717a"
+                    fill={axisLabelColor}
                     fontSize={10}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
@@ -183,23 +186,23 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
 
             <path
               d={buildAreaPath((b) => b.cumSnowP90In, (b) => b.cumSnowP10In, ySnow)}
-              fill="rgba(56, 189, 248, 0.16)"
+              fill={isLight ? 'rgba(14, 165, 233, 0.18)' : 'rgba(56, 189, 248, 0.16)'}
             />
             <path
               d={buildAreaPath((b) => b.cumSnowP75In, (b) => b.cumSnowP25In, ySnow)}
-              fill="rgba(56, 189, 248, 0.28)"
+              fill={isLight ? 'rgba(14, 165, 233, 0.32)' : 'rgba(56, 189, 248, 0.28)'}
             />
             <path
               d={buildLinePath((b) => b.cumSnowMaxIn, ySnow)}
               fill="none"
-              stroke="#fcd34d"
+              stroke={isLight ? '#d97706' : '#fcd34d'}
               strokeDasharray="4 4"
-              strokeWidth={1.5}
+              strokeWidth={1.6}
             />
             <path
               d={buildLinePath((b) => b.cumSnowP50In, ySnow)}
               fill="none"
-              stroke="#7dd3fc"
+              stroke={isLight ? '#0284c7' : '#7dd3fc'}
               strokeWidth={2.2}
             />
 
@@ -210,12 +213,12 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                   x2={xAt(t.idx)}
                   y1={padT}
                   y2={snowH - padB}
-                  stroke="rgba(255, 255, 255, 0.06)"
+                  stroke={gridLineColor}
                 />
                 <text
                   x={xAt(t.idx) + 4}
                   y={snowH - 8}
-                  fill={t.isHoliday ? '#f4f4f5' : '#71717a'}
+                  fill={t.isHoliday ? holidayTextColor : axisLabelColor}
                   fontWeight={t.isHoliday ? 600 : 400}
                   fontSize={10}
                 >
@@ -228,12 +231,12 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
       </div>
 
       {/* Temperature Spread vs 32°F */}
-      <div className="rounded-2xl bg-[#121418] p-4">
+      <div className="wx-inset rounded-2xl border border-[var(--border-subtle)] p-4">
         <div className="mb-2 flex items-center justify-between text-xs">
-          <span className="font-medium text-zinc-200">
+          <span className="font-medium text-[var(--text-primary)]">
             Temperature Spread (10th to 90th Percentile)
           </span>
-          <span className="text-sky-400">Dashed line = 32°F freezing</span>
+          <span className="text-sky-600 dark:text-sky-400">Dashed line = 32°F freezing</span>
         </div>
 
         <div className="clean-scroll overflow-x-auto">
@@ -244,7 +247,7 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                 y={padT}
                 width={xAt(eveIndices[eveIndices.length - 1]) - xAt(eveIndices[0])}
                 height={tempH - padT - padB}
-                fill="rgba(56, 189, 248, 0.06)"
+                fill="rgba(14, 165, 233, 0.08)"
               />
             )}
             {dayIndices.length > 1 && (
@@ -253,7 +256,7 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                 y={padT}
                 width={xAt(dayIndices[dayIndices.length - 1]) - xAt(dayIndices[0])}
                 height={tempH - padT - padB}
-                fill="rgba(251, 191, 36, 0.06)"
+                fill="rgba(245, 158, 11, 0.08)"
               />
             )}
 
@@ -267,7 +270,13 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                     x2={width - padR}
                     y1={y}
                     y2={y}
-                    stroke={isFreeze ? 'rgba(56, 189, 248, 0.65)' : 'rgba(255, 255, 255, 0.07)'}
+                    stroke={
+                      isFreeze
+                        ? isLight
+                          ? 'rgba(2, 132, 199, 0.7)'
+                          : 'rgba(56, 189, 248, 0.65)'
+                        : gridLineColor
+                    }
                     strokeDasharray={isFreeze ? '5 4' : undefined}
                     strokeWidth={isFreeze ? 1.4 : 1}
                   />
@@ -275,7 +284,7 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                     x={padL - 8}
                     y={y + 3}
                     textAnchor="end"
-                    fill={isFreeze ? '#38bdf8' : '#71717a'}
+                    fill={isFreeze ? (isLight ? '#0284c7' : '#38bdf8') : axisLabelColor}
                     fontSize={10}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
@@ -287,19 +296,19 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
 
             <path
               d={buildAreaPath((b) => b.tempP90F, (b) => b.tempP10F, yTemp)}
-              fill="rgba(52, 211, 153, 0.16)"
+              fill={isLight ? 'rgba(16, 185, 129, 0.2)' : 'rgba(52, 211, 153, 0.16)'}
             />
             <path
               d={buildLinePath((b) => b.tempP10F, yTemp)}
               fill="none"
-              stroke="#38bdf8"
+              stroke={isLight ? '#0284c7' : '#38bdf8'}
               strokeDasharray="3 3"
               strokeWidth={1.3}
             />
             <path
               d={buildLinePath((b) => b.tempP50F, yTemp)}
               fill="none"
-              stroke="#34d399"
+              stroke={isLight ? '#059669' : '#34d399'}
               strokeWidth={2}
             />
 
@@ -308,7 +317,7 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                 key={t.idx}
                 x={xAt(t.idx) + 4}
                 y={tempH - 8}
-                fill={t.isHoliday ? '#f4f4f5' : '#71717a'}
+                fill={t.isHoliday ? holidayTextColor : axisLabelColor}
                 fontWeight={t.isHoliday ? 600 : 400}
                 fontSize={10}
               >

@@ -20,6 +20,7 @@ import {
 } from '../utils/snowConfidence';
 
 interface MeteogramBasicGridProps {
+  theme: 'dark' | 'light';
   bundle: LocationForecastBundle;
   locationId: string;
   christmasEveDate: string;
@@ -34,31 +35,33 @@ const ConditionMiniIcon: React.FC<{
 }> = ({ kind }) => {
   switch (kind) {
     case 'snow':
-      return <Snowflake className="h-3.5 w-3.5 text-sky-300" />;
+      return <Snowflake className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />;
     case 'mix':
-      return <CloudSnow className="h-3.5 w-3.5 text-sky-300" />;
+      return <CloudSnow className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />;
     case 'rain':
-      return <CloudRain className="h-3.5 w-3.5 text-sky-400" />;
+      return <CloudRain className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />;
     case 'drizzle':
-      return <CloudDrizzle className="h-3.5 w-3.5 text-sky-400/80" />;
+      return <CloudDrizzle className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400/80" />;
     case 'fog':
-      return <CloudFog className="h-3.5 w-3.5 text-zinc-400" />;
+      return <CloudFog className="h-3.5 w-3.5 text-[var(--text-muted)]" />;
     case 'cloudy':
-      return <Cloud className="h-3.5 w-3.5 text-zinc-400" />;
+      return <Cloud className="h-3.5 w-3.5 text-[var(--text-muted)]" />;
     case 'partly':
-      return <CloudSun className="h-3.5 w-3.5 text-amber-300" />;
+      return <CloudSun className="h-3.5 w-3.5 text-amber-500 dark:text-amber-300" />;
     case 'clear':
-      return <Sun className="h-3.5 w-3.5 text-amber-300" />;
+      return <Sun className="h-3.5 w-3.5 text-amber-500 dark:text-amber-300" />;
   }
 };
 
 export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
+  theme,
   bundle,
   locationId,
   christmasEveDate,
   christmasDayDate,
   useWetBulb,
 }) => {
+  const isLight = theme === 'light';
   const location = getLocationById(locationId);
   const [mode, setMode] = useState<MatrixMode>('overview');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -73,7 +76,6 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
     return out;
   }, [bundle.models]);
 
-  // Pre-build shared column headers
   const headerCols = useMemo(() => {
     let prevDate = '';
     return masterTimeline.map((iso) => {
@@ -116,7 +118,6 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
     });
   };
 
-  // Auto-scroll right to Christmas Eve on initial mount so the holiday comparison is front and center
   useEffect(() => {
     const timer = window.setTimeout(() => {
       scrollToDate(christmasEveDate, false);
@@ -129,7 +130,10 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
     <div className="space-y-3">
       {/* Sub-controls: Metric lens + Jump buttons */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 rounded-full bg-[#111216] p-1">
+        <div
+          className="flex flex-wrap items-center gap-1 rounded-full p-1"
+          style={{ backgroundColor: 'var(--bg-seg-track)' }}
+        >
           {(
             [
               { id: 'overview', label: 'Temp & Sky' },
@@ -143,8 +147,8 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
               onClick={() => setMode(item.id)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                 mode === item.id
-                  ? 'bg-[#282b34] text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-[var(--bg-seg-thumb)] text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {item.label}
@@ -155,34 +159,35 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => scrollContainerRef.current?.scrollTo({ left: 0, behavior: 'smooth' })}
-            className="rounded-full bg-[#20232b] px-3 py-1 text-xs font-medium text-zinc-300 hover:bg-[#2a2e38]"
+            className="rounded-full bg-[var(--bg-pill)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-pill-hover)]"
           >
             Today
           </button>
           <button
             onClick={() => scrollToDate(christmasEveDate, true)}
-            className="rounded-full bg-sky-500 px-3 py-1 text-xs font-medium text-white hover:bg-sky-400"
+            className="rounded-full bg-sky-600 px-3 py-1 text-xs font-medium text-white hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400"
           >
             Dec 24 &amp; 25
           </button>
         </div>
       </div>
 
-      {/* Unified Windy-Style Single Comparison Sheet (All 9 Models in One Table!) */}
-      <div className="overflow-hidden rounded-2xl bg-[#121418]">
+      {/* Unified Windy-Style Single Comparison Sheet */}
+      <div className="wx-inset overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
         <div className="flex">
           {/* Sticky Left Model Names Column */}
-          <div className="w-32 shrink-0 border-r border-white/[0.06] bg-[#14161b] sm:w-36">
-            {/* Matching top header height (Day row 26px + Hour row 22px = 48px) */}
-            <div className="flex h-12 flex-col justify-end border-b border-white/[0.06] px-3 pb-1.5">
-              <span className="text-[11px] font-medium text-zinc-400">
+          <div
+            className="w-32 shrink-0 border-r border-[var(--border-subtle)] sm:w-36"
+            style={{ backgroundColor: 'var(--bg-header-cell)' }}
+          >
+            <div className="flex h-12 flex-col justify-end border-b border-[var(--border-subtle)] px-3 pb-1.5">
+              <span className="text-[11px] font-medium text-[var(--text-muted)]">
                 {useWetBulb ? 'Wet-Bulb °F' : 'Model / Grid'}
               </span>
             </div>
 
             {WEATHER_MODELS.map((meta) => {
               const series = bundle.models[meta.id];
-              // Compute Dec 24 + Dec 25 snow sum for quick left-column comparison
               let holidaySnow = 0;
               if (series) {
                 for (const h of series.hourly) {
@@ -200,30 +205,28 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
               return (
                 <div
                   key={meta.id}
-                  className={`flex ${rowHeight} flex-col justify-center border-b border-white/[0.05] px-3`}
+                  className={`flex ${rowHeight} flex-col justify-center border-b border-[var(--border-subtle)] px-3`}
                 >
                   <div className="flex items-center gap-1.5">
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: meta.accentColor }}
                     />
-                    <span className="truncate text-xs font-semibold text-zinc-100">
+                    <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
                       {meta.shortName}
                     </span>
                   </div>
                   <div className="tnum mt-0.5 pl-3.5 text-[11px]">
                     {series?.reachesChristmasEve ? (
                       holidaySnow >= 0.05 ? (
-                        <span className="font-semibold text-sky-300">
+                        <span className="font-semibold text-sky-600 dark:text-sky-300">
                           {holidaySnow.toFixed(1)}&quot; Xmas snow
                         </span>
                       ) : (
-                        <span className="text-zinc-500">0.0&quot; snow</span>
+                        <span className="text-[var(--text-faint)]">0.0&quot; snow</span>
                       )
                     ) : (
-                      <span className="text-zinc-500">
-                        {meta.horizonHours}h horizon
-                      </span>
+                      <span className="text-[var(--text-faint)]">{meta.horizonHours}h horizon</span>
                     )}
                   </div>
                 </div>
@@ -231,23 +234,24 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
             })}
           </div>
 
-          {/* Single Shared Horizontal Scroll Grid */}
+          {/* Shared Horizontal Scroll Grid */}
           <div ref={scrollContainerRef} className="clean-scroll flex-1 overflow-x-auto">
             <div style={{ width: `${headerCols.length * 48}px` }}>
-              {/* Shared Sticky Day + 3h Time Header */}
-              <div className="flex h-12 flex-col border-b border-white/[0.06] bg-[#14161b]">
-                {/* Day Labels Row */}
+              <div
+                className="flex h-12 flex-col border-b border-[var(--border-subtle)]"
+                style={{ backgroundColor: 'var(--bg-header-cell)' }}
+              >
                 <div className="flex h-[26px] items-center">
                   {headerCols.map((col) => (
                     <div
                       key={`d-${col.iso}`}
                       className={`h-full w-12 shrink-0 overflow-visible px-1.5 leading-[26px] whitespace-nowrap ${
-                        col.isFirstOfDay ? 'border-l border-white/[0.1]' : ''
+                        col.isFirstOfDay ? 'border-l border-[var(--border-strong)]' : ''
                       } ${
                         col.isEve
-                          ? 'bg-sky-500/[0.08]'
+                          ? 'bg-sky-500/10'
                           : col.isDay
-                            ? 'bg-amber-500/[0.08]'
+                            ? 'bg-amber-500/10'
                             : ''
                       }`}
                     >
@@ -255,10 +259,10 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                         <span
                           className={`text-[10px] font-semibold tracking-wider ${
                             col.isEve
-                              ? 'text-sky-300'
+                              ? 'text-sky-600 dark:text-sky-300'
                               : col.isDay
-                                ? 'text-amber-300'
-                                : 'text-zinc-400'
+                                ? 'text-amber-600 dark:text-amber-300'
+                                : 'text-[var(--text-muted)]'
                           }`}
                         >
                           {col.dayLabel}
@@ -268,18 +272,17 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                   ))}
                 </div>
 
-                {/* 3-Hour Labels Row */}
                 <div className="flex h-[22px] items-center">
                   {headerCols.map((col) => (
                     <div
                       key={`h-${col.iso}`}
-                      className={`tnum w-12 shrink-0 text-center text-[10px] text-zinc-500 ${
-                        col.isFirstOfDay ? 'border-l border-white/[0.1]' : ''
+                      className={`tnum w-12 shrink-0 text-center text-[10px] text-[var(--text-faint)] ${
+                        col.isFirstOfDay ? 'border-l border-[var(--border-strong)]' : ''
                       } ${
                         col.isEve
-                          ? 'bg-sky-500/[0.08]'
+                          ? 'bg-sky-500/10'
                           : col.isDay
-                            ? 'bg-amber-500/[0.08]'
+                            ? 'bg-amber-500/10'
                             : ''
                       }`}
                     >
@@ -289,7 +292,6 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                 </div>
               </div>
 
-              {/* Stacked Model Data Strips */}
               {WEATHER_MODELS.map((meta) => {
                 const series = bundle.models[meta.id];
                 const hourlyMap = new Map<string, number>();
@@ -300,7 +302,7 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                 return (
                   <div
                     key={meta.id}
-                    className={`flex ${rowHeight} border-b border-white/[0.05]`}
+                    className={`flex ${rowHeight} border-b border-[var(--border-subtle)]`}
                   >
                     {headerCols.map((col) => {
                       const idx = hourlyMap.get(col.iso);
@@ -310,17 +312,17 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                           : null;
 
                       const holidayTint = col.isEve
-                        ? 'bg-sky-500/[0.04]'
+                        ? 'bg-sky-500/[0.05]'
                         : col.isDay
-                          ? 'bg-amber-500/[0.04]'
+                          ? 'bg-amber-500/[0.05]'
                           : '';
 
                       if (!pt) {
                         return (
                           <div
                             key={col.iso}
-                            className={`flex w-12 shrink-0 items-center justify-center bg-[#0f1014]/60 text-[10px] text-zinc-700 ${
-                              col.isFirstOfDay ? 'border-l border-white/[0.08]' : ''
+                            className={`flex w-12 shrink-0 items-center justify-center text-[10px] text-[var(--text-faint)] opacity-45 ${
+                              col.isFirstOfDay ? 'border-l border-[var(--border-subtle)]' : ''
                             }`}
                           >
                             ·
@@ -328,7 +330,6 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                         );
                       }
 
-                      // Sum 3-hour precipitation and snow
                       let precip3h = 0;
                       let snow3h = 0;
                       if (idx !== undefined && series) {
@@ -351,12 +352,14 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                           <div
                             key={col.iso}
                             className={`flex w-12 shrink-0 flex-col items-center justify-between py-1 ${
-                              col.isFirstOfDay ? 'border-l border-white/[0.08]' : ''
+                              col.isFirstOfDay ? 'border-l border-[var(--border-subtle)]' : ''
                             } ${holidayTint}`}
-                            style={{ backgroundColor: getWindyTempBg(tempVal, 0.22) }}
+                            style={{
+                              backgroundColor: getWindyTempBg(tempVal, isLight ? 0.24 : 0.22),
+                            }}
                           >
                             <ConditionMiniIcon kind={iconKind} />
-                            <span className="tnum text-xs font-semibold text-white">
+                            <span className="tnum text-xs font-semibold text-[var(--text-primary)]">
                               {tempVal !== null ? `${Math.round(tempVal)}°` : '--'}
                             </span>
                           </div>
@@ -370,31 +373,31 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                           <div
                             key={col.iso}
                             className={`tnum flex w-12 shrink-0 flex-col items-center justify-center gap-0.5 ${
-                              col.isFirstOfDay ? 'border-l border-white/[0.08]' : ''
+                              col.isFirstOfDay ? 'border-l border-[var(--border-subtle)]' : ''
                             } ${
                               hasSnow
-                                ? 'bg-sky-400/25 text-sky-200'
+                                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-200'
                                 : hasRain
-                                  ? 'bg-blue-500/12 text-blue-300'
+                                  ? 'bg-blue-500/10 text-blue-600 dark:text-blue-300'
                                   : holidayTint
                             }`}
                           >
                             {hasSnow ? (
                               <>
-                                <Snowflake className="h-3 w-3 text-sky-300" />
+                                <Snowflake className="h-3 w-3 text-sky-600 dark:text-sky-300" />
                                 <span className="text-[11px] font-bold">
                                   {snow3h.toFixed(2)}&quot;
                                 </span>
                               </>
                             ) : hasRain ? (
                               <>
-                                <span className="text-[10px] text-blue-300/90">
+                                <span className="text-[10px]">
                                   {precip3h.toFixed(2)}&quot;
                                 </span>
-                                <span className="text-[9px] text-zinc-500">rain</span>
+                                <span className="text-[9px] text-[var(--text-muted)]">rain</span>
                               </>
                             ) : (
-                              <span className="text-[10px] text-zinc-600">–</span>
+                              <span className="text-[10px] text-[var(--text-faint)]">–</span>
                             )}
                           </div>
                         );
@@ -405,48 +408,51 @@ export const MeteogramBasicGrid: React.FC<MeteogramBasicGridProps> = ({
                           <div
                             key={col.iso}
                             className={`tnum flex w-12 shrink-0 flex-col items-center justify-center gap-0.5 ${
-                              col.isFirstOfDay ? 'border-l border-white/[0.08]' : ''
+                              col.isFirstOfDay ? 'border-l border-[var(--border-subtle)]' : ''
                             } ${holidayTint}`}
                             style={{ backgroundColor: getWindyWindBg(windMph) }}
                           >
                             <ArrowUp
-                              className="h-3 w-3 text-zinc-300"
+                              className="h-3 w-3 text-[var(--text-secondary)]"
                               style={{ transform: `rotate(${(windDir + 180) % 360}deg)` }}
                             />
-                            <span className="text-xs font-medium text-white">
+                            <span className="text-xs font-medium text-[var(--text-primary)]">
                               {windMph ?? '--'}
                             </span>
                           </div>
                         );
                       }
 
-                      // mode === 'detailed' (Sky + Temp + Snow/Rain + Wind stacked cleanly)
                       return (
                         <div
                           key={col.iso}
                           className={`tnum flex w-12 shrink-0 flex-col items-center justify-between py-1.5 ${
-                            col.isFirstOfDay ? 'border-l border-white/[0.08]' : ''
+                            col.isFirstOfDay ? 'border-l border-[var(--border-subtle)]' : ''
                           } ${holidayTint}`}
                         >
                           <ConditionMiniIcon kind={iconKind} />
                           <div
-                            className="flex h-6 w-full items-center justify-center text-xs font-semibold text-white"
-                            style={{ backgroundColor: getWindyTempBg(tempVal, 0.28) }}
+                            className="flex h-6 w-full items-center justify-center text-xs font-semibold text-[var(--text-primary)]"
+                            style={{
+                              backgroundColor: getWindyTempBg(tempVal, isLight ? 0.28 : 0.28),
+                            }}
                           >
                             {tempVal !== null ? `${Math.round(tempVal)}°` : '--'}
                           </div>
                           <div className="h-4 text-[10px] leading-4">
                             {snow3h >= 0.02 ? (
-                              <span className="rounded bg-sky-400/25 px-1 font-bold text-sky-200">
+                              <span className="rounded bg-sky-500/20 px-1 font-bold text-sky-700 dark:text-sky-200">
                                 {snow3h.toFixed(1)}&quot;
                               </span>
                             ) : precip3h >= 0.01 ? (
-                              <span className="text-sky-400/85">{precip3h.toFixed(2)}</span>
+                              <span className="text-sky-600 dark:text-sky-400/85">
+                                {precip3h.toFixed(2)}
+                              </span>
                             ) : (
                               ''
                             )}
                           </div>
-                          <div className="flex items-center gap-0.5 text-[10px] text-zinc-400">
+                          <div className="flex items-center gap-0.5 text-[10px] text-[var(--text-muted)]">
                             {windMph !== null && (
                               <>
                                 <ArrowUp

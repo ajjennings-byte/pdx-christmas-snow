@@ -6,6 +6,7 @@ import { WEATHER_MODELS } from '../config/models';
 import { MetroWeatherDataset } from '../types/weather';
 
 interface MetroMapProps {
+  theme: 'dark' | 'light';
   dataset: MetroWeatherDataset;
   selectedLocationId: string;
   onSelectLocation: (id: string) => void;
@@ -16,19 +17,22 @@ const MAP_MODELS = WEATHER_MODELS.filter((m) =>
   ['nbm', 'ecmwf', 'gfs', 'icon', 'gem', 'ukmo'].includes(m.id)
 );
 
-type WindyOverlayType = 'snowAccu' | 'temp' | 'wind' | 'rain';
+type WindyOverlayType = 'wind' | 'snowAccu' | 'temp' | 'rain';
 type WindyProductType = 'ecmwf' | 'gfs' | 'icon' | 'namConus';
 
 export const MetroMap: React.FC<MetroMapProps> = ({
+  theme,
   dataset,
   selectedLocationId,
   onSelectLocation,
   useWetBulb,
 }) => {
-  const [mapMode, setMapMode] = useState<'microclimate' | 'windy'>('microclimate');
-  const [activeModelId, setActiveModelId] = useState<string>('nbm');
-  const [windyOverlay, setWindyOverlay] = useState<WindyOverlayType>('snowAccu');
+  const isLight = theme === 'light';
+  // Default to Windy Live ('windy') with 'wind' layer over Metro Stations per user preference
+  const [mapMode, setMapMode] = useState<'windy' | 'microclimate'>('windy');
+  const [windyOverlay, setWindyOverlay] = useState<WindyOverlayType>('wind');
   const [windyProduct, setWindyProduct] = useState<WindyProductType>('ecmwf');
+  const [activeModelId, setActiveModelId] = useState<string>('nbm');
   const [isPlaying, setIsPlaying] = useState(false);
 
   const timelineIsos = useMemo(() => {
@@ -77,10 +81,11 @@ export const MetroMap: React.FC<MetroMapProps> = ({
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const leafletMapRef = useRef<L.Map | null>(null);
+  const tileLayersRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const gorgeLayerRef = useRef<L.LayerGroup | null>(null);
 
-  // Initialize Esri Dark Gray + Shaded Topographic Relief Map (Apple Maps / Mercury Weather feel)
+  // Initialize Leaflet Map when switched to Metro Stations mode
   useEffect(() => {
     if (mapMode !== 'microclimate') return;
     if (!mapContainerRef.current) return;
@@ -93,44 +98,58 @@ export const MetroMap: React.FC<MetroMapProps> = ({
       scrollWheelZoom: false,
     });
 
-    // Base dark canvas
-    L.tileLayer(
-      'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      {
-        attribution: 'Tiles &copy; Esri',
-        maxZoom: 16,
-      }
-    ).addTo(map);
-
-    // Subtle topographic mountain & Gorge canyon shaded relief
-    L.tileLayer(
-      'https://services.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}',
-      {
-        opacity: 0.28,
-        maxZoom: 16,
-      }
-    ).addTo(map);
-
-    // Clean place names & highway reference
-    L.tileLayer(
-      'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-      {
-        opacity: 0.72,
-        maxZoom: 16,
-      }
-    ).addTo(map);
-
-    markersLayerRef.current = L.layerGroup().addTo(map);
+    tileLayersRef.current = L.layerGroup().addTo(map);
     gorgeLayerRef.current = L.layerGroup().addTo(map);
+    markersLayerRef.current = L.layerGroup().addTo(map);
     leafletMapRef.current = map;
 
     return () => {
       map.remove();
       leafletMapRef.current = null;
+      tileLayersRef.current = null;
       markersLayerRef.current = null;
       gorgeLayerRef.current = null;
     };
   }, [mapMode]);
+
+  // Swap Esri Light Gray vs Dark Gray shaded-relief tiles when theme changes
+  useEffect(() => {
+    if (mapMode !== 'microclimate' || !tileLayersRef.current) return;
+    const tileGroup = tileLayersRef.current;
+    tileGroup.clearLayers();
+
+    if (isLight) {
+      L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        { attribution: 'Tiles &copy; Esri', maxZoom: 16 }
+      ).addTo(tileGroup);
+
+      L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',
+        { opacity: 0.22, maxZoom: 16 }
+      ).addTo(tileGroup);
+
+      L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+        { opacity: 0.85, maxZoom: 16 }
+      ).addTo(tileGroup);
+    } else {
+      L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        { attribution: 'Tiles &copy; Esri', maxZoom: 16 }
+      ).addTo(tileGroup);
+
+      L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}',
+        { opacity: 0.28, maxZoom: 16 }
+      ).addTo(tileGroup);
+
+      L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+        { opacity: 0.72, maxZoom: 16 }
+      ).addTo(tileGroup);
+    }
+  }, [mapMode, isLight]);
 
   useEffect(() => {
     if (mapMode !== 'microclimate') return;
@@ -155,9 +174,20 @@ export const MetroMap: React.FC<MetroMapProps> = ({
     ];
 
     L.polyline(gorgeCorridor, {
-      color: eastDelta >= 3.5 ? '#38bdf8' : isEastOutflow ? '#7dd3fc' : 'rgba(255,255,255,0.16)',
+      color:
+        eastDelta >= 3.5
+          ? isLight
+            ? '#0284c7'
+            : '#38bdf8'
+          : isEastOutflow
+            ? isLight
+              ? '#0ea5e9'
+              : '#7dd3fc'
+            : isLight
+              ? 'rgba(15,23,42,0.18)'
+              : 'rgba(255,255,255,0.16)',
       weight: isEastOutflow ? 3 : 1.5,
-      opacity: isEastOutflow ? 0.8 : 0.3,
+      opacity: isEastOutflow ? 0.85 : 0.35,
       className: isEastOutflow ? 'gorge-flow-line' : '',
     }).addTo(gorgeGroup);
 
@@ -188,9 +218,41 @@ export const MetroMap: React.FC<MetroMapProps> = ({
       const isBench = loc.role === 'benchmark';
       const pinTransform = pinOffsets[loc.id] ?? 'translate(-50%, -105%)';
 
-      const pillBg = isSelected ? '#ffffff' : 'rgba(23, 25, 30, 0.94)';
-      const pillText = isSelected ? '#09090b' : '#f4f4f5';
-      const subText = isSelected ? '#0284c7' : hrSnow >= 0.02 ? '#38bdf8' : '#a1a1aa';
+      const pillBg = isSelected
+        ? isLight
+          ? '#0f172a'
+          : '#ffffff'
+        : isLight
+          ? 'rgba(255, 255, 255, 0.95)'
+          : 'rgba(23, 25, 30, 0.94)';
+
+      const pillText = isSelected
+        ? isLight
+          ? '#ffffff'
+          : '#09090b'
+        : isLight
+          ? '#0f172a'
+          : '#f4f4f5';
+
+      const subText = isSelected
+        ? isLight
+          ? '#38bdf8'
+          : '#0284c7'
+        : hrSnow >= 0.02
+          ? isLight
+            ? '#0284c7'
+            : '#38bdf8'
+          : isLight
+            ? '#64748b'
+            : '#a1a1aa';
+
+      const pillBorder = isSelected
+        ? 'none'
+        : isBench
+          ? '1px dashed rgba(217,119,6,0.5)'
+          : isLight
+            ? '1px solid rgba(15,23,42,0.12)'
+            : '1px solid rgba(255,255,255,0.1)';
 
       const cleanName = loc.shortName
         .replace(' (1,073 ft)', '')
@@ -198,11 +260,8 @@ export const MetroMap: React.FC<MetroMapProps> = ({
         .replace(', WA', '');
 
       const rightStat =
-        hrSnow >= 0.02
-          ? `${hrSnow.toFixed(1)}"`
-          : `${bundle.combinedHolidayFlakeProbPct}%`;
+        hrSnow >= 0.02 ? `${hrSnow.toFixed(1)}"` : `${bundle.combinedHolidayFlakeProbPct}%`;
 
-      // Clean native capsule marker (Apple Maps / Foreca / Windy style)
       const html = `
         <div style="
           transform: ${pinTransform};
@@ -213,8 +272,8 @@ export const MetroMap: React.FC<MetroMapProps> = ({
           color: ${pillText};
           padding: 5px 10px;
           border-radius: 9999px;
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48);
-          border: ${isSelected ? 'none' : isBench ? '1px dashed rgba(251,191,36,0.4)' : '1px solid rgba(255,255,255,0.1)'};
+          box-shadow: 0 4px 16px rgba(0, 0, 0, ${isLight ? '0.16' : '0.48'});
+          border: ${pillBorder};
           cursor: pointer;
           white-space: nowrap;
           font-variant-numeric: tabular-nums;
@@ -248,6 +307,7 @@ export const MetroMap: React.FC<MetroMapProps> = ({
     }
   }, [
     mapMode,
+    isLight,
     dataset,
     activeModelId,
     currentIso,
@@ -289,50 +349,121 @@ export const MetroMap: React.FC<MetroMapProps> = ({
   }, [selectedLocationId, windyOverlay, windyProduct]);
 
   return (
-    <section className="overflow-hidden rounded-[26px] bg-[#17191e]">
-      {/* Clean Top Bar */}
+    <section className="wx-card overflow-hidden rounded-[26px]">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div>
-          <h2 className="text-base font-semibold text-white">Regional Weather Map</h2>
-          <p className="text-xs text-zinc-400">
-            {mapMode === 'microclimate'
-              ? 'Shaded terrain relief, station temperatures, Christmas snow odds & Gorge outflow'
-              : 'Live Windy.com regional snow accumulation, wind particles & radar'}
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            Regional Weather Map
+          </h2>
+          <p className="text-xs text-[var(--text-muted)]">
+            {mapMode === 'windy'
+              ? 'Live Windy.com regional wind streams, snow accumulation, temperature & radar'
+              : 'Shaded terrain relief, metro station temperatures, Christmas snow odds & Gorge outflow'}
           </p>
         </div>
 
-        {/* Clean Segmented Map Switcher */}
-        <div className="flex items-center rounded-full bg-[#101115] p-1">
-          <button
-            onClick={() => setMapMode('microclimate')}
-            className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
-              mapMode === 'microclimate'
-                ? 'bg-[#2a2d36] text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            Metro Stations
-          </button>
+        {/* Segmented Switcher: Windy Live Default First, Metro Stations Second */}
+        <div
+          className="flex items-center rounded-full p-1"
+          style={{ backgroundColor: 'var(--bg-seg-track)' }}
+        >
           <button
             onClick={() => setMapMode('windy')}
             className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
               mapMode === 'windy'
-                ? 'bg-[#2a2d36] text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-[var(--bg-seg-thumb)] text-[var(--text-primary)] shadow-xs'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            Windy Live Radar
+            Windy Live
+          </button>
+          <button
+            onClick={() => setMapMode('microclimate')}
+            className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
+              mapMode === 'microclimate'
+                ? 'bg-[var(--bg-seg-thumb)] text-[var(--text-primary)] shadow-xs'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Metro Stations
           </button>
         </div>
       </div>
 
-      {mapMode === 'microclimate' ? (
+      {mapMode === 'windy' ? (
+        <div>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--border-subtle)] px-5 py-2.5"
+            style={{ backgroundColor: 'var(--bg-inset)' }}
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'wind', label: 'Wind', icon: Wind },
+                { id: 'snowAccu', label: 'New Snow', icon: Snowflake },
+                { id: 'temp', label: 'Temperature', icon: Thermometer },
+                { id: 'rain', label: 'Rain & Snow', icon: CloudRain },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = windyOverlay === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setWindyOverlay(item.id as WindyOverlayType)}
+                    className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ${
+                      active
+                        ? isLight
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-white text-zinc-950'
+                        : 'bg-[var(--bg-pill)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              className="flex items-center gap-1 rounded-full p-0.5"
+              style={{ backgroundColor: 'var(--bg-seg-track)' }}
+            >
+              {(
+                [
+                  { id: 'ecmwf', label: 'ECMWF' },
+                  { id: 'gfs', label: 'GFS' },
+                  { id: 'icon', label: 'ICON' },
+                  { id: 'namConus', label: 'NAM' },
+                ] as const
+              ).map((prod) => (
+                <button
+                  key={prod.id}
+                  onClick={() => setWindyProduct(prod.id)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                    windyProduct === prod.id
+                      ? 'bg-[var(--bg-seg-thumb)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {prod.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <iframe
+            title="Windy Regional Map"
+            src={windyIframeUrl}
+            className="h-[440px] w-full border-0 sm:h-[490px]"
+            loading="lazy"
+          />
+        </div>
+      ) : (
         <div className="relative">
-          {/* Subtle Floating Gorge Gradient Pill */}
           <div className="pointer-events-none absolute top-3 right-3 z-[500]">
-            <div className="tnum rounded-full bg-[#14161b]/90 px-3.5 py-1.5 text-xs text-zinc-200 shadow-md backdrop-blur-md">
-              <span className="text-zinc-400">Gorge ΔP: </span>
-              <span className="font-semibold text-white">
+            <div className="wx-card tnum rounded-full border border-[var(--border-subtle)] px-3.5 py-1.5 text-xs text-[var(--text-secondary)] shadow-md backdrop-blur-md">
+              <span className="text-[var(--text-muted)]">Gorge ΔP: </span>
+              <span className="font-semibold text-[var(--text-primary)]">
                 {currentGorgePoint?.eastOutflowDeltaMb !== null &&
                 currentGorgePoint?.eastOutflowDeltaMb !== undefined
                   ? `${currentGorgePoint.eastOutflowDeltaMb >= 0 ? '+' : ''}${currentGorgePoint.eastOutflowDeltaMb.toFixed(1)} mb`
@@ -343,25 +474,31 @@ export const MetroMap: React.FC<MetroMapProps> = ({
 
           <div ref={mapContainerRef} className="h-[400px] w-full sm:h-[440px]" />
 
-          {/* Mercury / Apple Maps Style Clean Bottom Playback Bar */}
-          <div className="flex flex-col gap-3 bg-[#14161a] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            className="flex flex-col gap-3 border-t border-[var(--border-subtle)] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+            style={{ backgroundColor: 'var(--bg-inset)' }}
+          >
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 onClick={() => setIsPlaying((p) => !p)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-zinc-950 transition hover:bg-zinc-200"
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                  isLight
+                    ? 'bg-slate-900 text-white hover:bg-slate-800'
+                    : 'bg-white text-zinc-950 hover:bg-zinc-200'
+                }`}
                 title={isPlaying ? 'Pause' : 'Play'}
               >
                 {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               </button>
 
-              <span className="tnum min-w-[140px] text-xs font-semibold text-white">
+              <span className="tnum min-w-[140px] text-xs font-semibold text-[var(--text-primary)]">
                 {formattedStep}
               </span>
 
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setTimeIdx(0)}
-                  className="rounded-full bg-[#22252d] px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:bg-[#2c303a]"
+                  className="rounded-full bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-pill-hover)]"
                 >
                   Now
                 </button>
@@ -369,8 +506,8 @@ export const MetroMap: React.FC<MetroMapProps> = ({
                   onClick={() => snapToDate(dataset.christmasEveDate)}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
                     currentIso.startsWith(dataset.christmasEveDate)
-                      ? 'bg-sky-500 text-white'
-                      : 'bg-[#22252d] text-zinc-300 hover:bg-[#2c303a]'
+                      ? 'bg-sky-600 text-white dark:bg-sky-500'
+                      : 'bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:bg-[var(--bg-pill-hover)]'
                   }`}
                 >
                   Dec 24
@@ -380,7 +517,7 @@ export const MetroMap: React.FC<MetroMapProps> = ({
                   className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
                     currentIso.startsWith(dataset.christmasDayDate)
                       ? 'bg-amber-400 text-zinc-950'
-                      : 'bg-[#22252d] text-zinc-300 hover:bg-[#2c303a]'
+                      : 'bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:bg-[var(--bg-pill-hover)]'
                   }`}
                 >
                   Dec 25
@@ -399,20 +536,23 @@ export const MetroMap: React.FC<MetroMapProps> = ({
                     setIsPlaying(false);
                     setTimeIdx(Number(e.target.value));
                   }}
-                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-zinc-800 accent-white"
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[var(--range-track)] accent-sky-600 dark:accent-white"
                 />
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-1 rounded-full bg-[#1d2027] p-1">
+            <div
+              className="flex flex-wrap items-center gap-1 rounded-full p-1"
+              style={{ backgroundColor: 'var(--bg-seg-track)' }}
+            >
               {MAP_MODELS.map((m) => (
                 <button
                   key={m.id}
                   onClick={() => setActiveModelId(m.id)}
                   className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                     activeModelId === m.id
-                      ? 'bg-white text-zinc-950'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[var(--bg-seg-thumb)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {m.shortName.split(' ')[0]}
@@ -420,65 +560,6 @@ export const MetroMap: React.FC<MetroMapProps> = ({
               ))}
             </div>
           </div>
-        </div>
-      ) : (
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#131519] px-5 py-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[
-                { id: 'snowAccu', label: 'New Snow', icon: Snowflake },
-                { id: 'temp', label: 'Temperature', icon: Thermometer },
-                { id: 'wind', label: 'Wind', icon: Wind },
-                { id: 'rain', label: 'Rain & Snow', icon: CloudRain },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setWindyOverlay(item.id as WindyOverlayType)}
-                    className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ${
-                      windyOverlay === item.id
-                        ? 'bg-white text-zinc-950'
-                        : 'bg-[#20232b] text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-1 rounded-full bg-[#20232b] p-0.5">
-              {(
-                [
-                  { id: 'ecmwf', label: 'ECMWF' },
-                  { id: 'gfs', label: 'GFS' },
-                  { id: 'icon', label: 'ICON' },
-                  { id: 'namConus', label: 'NAM' },
-                ] as const
-              ).map((prod) => (
-                <button
-                  key={prod.id}
-                  onClick={() => setWindyProduct(prod.id)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                    windyProduct === prod.id
-                      ? 'bg-[#323642] text-white'
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  {prod.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <iframe
-            title="Windy Regional Map"
-            src={windyIframeUrl}
-            className="h-[440px] w-full border-0 sm:h-[490px]"
-            loading="lazy"
-          />
         </div>
       )}
     </section>

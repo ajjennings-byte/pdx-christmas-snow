@@ -14,6 +14,7 @@ import { MetroWeatherDataset } from '../types/weather';
 import { getWeatherIconKind } from '../utils/snowConfidence';
 
 interface HolidayHourlyCurveProps {
+  theme: 'dark' | 'light';
   dataset: MetroWeatherDataset;
   selectedLocationId: string;
 }
@@ -21,10 +22,12 @@ interface HolidayHourlyCurveProps {
 type CurveMetric = 'temp' | 'wetbulb' | 'snowProb' | 'snowLevel';
 
 export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
+  theme,
   dataset,
   selectedLocationId,
 }) => {
   const [metric, setMetric] = useState<CurveMetric>('temp');
+  const isLight = theme === 'light';
   const location = getLocationById(selectedLocationId);
   const bundle = dataset.locations[selectedLocationId];
 
@@ -35,7 +38,6 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
 
     const ensMap = new Map(bundle.ensembleHourly.map((e) => [e.timeIso, e]));
 
-    // Extract 3-hour points across Christmas Eve & Christmas Day (16 nodes)
     const holidayPts = series.hourly.filter(
       (h, idx) =>
         idx % 3 === 0 &&
@@ -67,7 +69,8 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
 
   const values = steps.map((s) => {
     if (metric === 'temp') return Math.round(s.point.tempF ?? 40);
-    if (metric === 'wetbulb') return Math.round((s.point.wetBulbF ?? s.point.tempF ?? 38) * 10) / 10;
+    if (metric === 'wetbulb')
+      return Math.round((s.point.wetBulbF ?? s.point.tempF ?? 38) * 10) / 10;
     if (metric === 'snowProb') return s.snowProbPct;
     return Math.round(s.point.freezingLevelFt ?? 2500);
   });
@@ -95,12 +98,20 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
 
   const strokeColor =
     metric === 'snowProb'
-      ? '#38bdf8'
+      ? isLight
+        ? '#0284c7'
+        : '#38bdf8'
       : metric === 'wetbulb'
-        ? '#2dd4bf'
+        ? isLight
+          ? '#0d9488'
+          : '#2dd4bf'
         : metric === 'snowLevel'
-          ? '#818cf8'
-          : '#f59e0b';
+          ? isLight
+            ? '#4f46e5'
+            : '#818cf8'
+          : isLight
+            ? '#ea580c'
+            : '#f59e0b';
 
   const formatNodeValue = (v: number) => {
     if (metric === 'temp' || metric === 'wetbulb') return `${Math.round(v)}°`;
@@ -112,37 +123,36 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
     const kind = getWeatherIconKind(pt, location.elevationFt);
     switch (kind) {
       case 'snow':
-        return <Snowflake className="h-4 w-4 text-sky-300" />;
+        return <Snowflake className="h-4 w-4 text-sky-500 dark:text-sky-300" />;
       case 'mix':
-        return <CloudSnow className="h-4 w-4 text-sky-300" />;
+        return <CloudSnow className="h-4 w-4 text-sky-500 dark:text-sky-300" />;
       case 'rain':
-        return <CloudRain className="h-4 w-4 text-sky-400" />;
+        return <CloudRain className="h-4 w-4 text-sky-500 dark:text-sky-400" />;
       case 'drizzle':
-        return <CloudDrizzle className="h-4 w-4 text-sky-400/80" />;
+        return <CloudDrizzle className="h-4 w-4 text-sky-500/80 dark:text-sky-400/80" />;
       case 'fog':
-        return <CloudFog className="h-4 w-4 text-zinc-400" />;
+        return <CloudFog className="h-4 w-4 text-[var(--text-muted)]" />;
       case 'cloudy':
-        return <Cloud className="h-4 w-4 text-zinc-400" />;
+        return <Cloud className="h-4 w-4 text-[var(--text-muted)]" />;
       case 'partly':
-        return <CloudSun className="h-4 w-4 text-amber-300" />;
+        return <CloudSun className="h-4 w-4 text-amber-500 dark:text-amber-300" />;
       case 'clear':
-        return <Sun className="h-4 w-4 text-amber-300" />;
+        return <Sun className="h-4 w-4 text-amber-500 dark:text-amber-300" />;
     }
   };
 
   return (
-    <section className="rounded-[24px] bg-[#17191e] p-5 sm:p-6">
+    <section className="wx-card rounded-[24px] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+          <h2 className="text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
             48-Hour Holiday Hourly Forecast · Dec 24 &amp; Dec 25
           </h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
+          <p className="mt-0.5 text-xs text-[var(--text-faint)]">
             3-hour progression for {location.shortName} (NOAA NBM 2.5km + 122-run ensemble)
           </p>
         </div>
 
-        {/* Carrot Weather Style Pill Switcher */}
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
@@ -157,8 +167,8 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
               onClick={() => setMetric(tab.id)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                 metric === tab.id
-                  ? 'bg-sky-500 text-white'
-                  : 'bg-[#22252d] text-zinc-400 hover:bg-[#2a2e38] hover:text-zinc-200'
+                  ? 'bg-sky-600 text-white dark:bg-sky-500'
+                  : 'bg-[var(--bg-pill)] text-[var(--text-muted)] hover:bg-[var(--bg-pill-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
               {tab.label}
@@ -167,38 +177,34 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
         </div>
       </div>
 
-      {/* Horizontal Connected Dot-and-Line Curve (Mercury / Carrot style) */}
       <div className="clean-scroll mt-4 overflow-x-auto pb-1">
         <div style={{ width: `${svgW}px` }} className="relative">
-          {/* Top Time & Condition Icons Row */}
           <div className="flex">
             {steps.map((s) => (
               <div
                 key={s.timeIso}
                 style={{ width: `${colW}px` }}
                 className={`flex shrink-0 flex-col items-center ${
-                  s.dayTag ? 'border-l border-white/[0.08]' : ''
+                  s.dayTag ? 'border-l border-[var(--border-strong)]' : ''
                 }`}
               >
-                <div className="h-4 w-full overflow-visible pl-1.5 text-left text-[10px] leading-4 font-semibold whitespace-nowrap text-sky-400">
+                <div className="h-4 w-full overflow-visible pl-1.5 text-left text-[10px] leading-4 font-semibold whitespace-nowrap text-sky-600 dark:text-sky-400">
                   {s.dayTag}
                 </div>
-                <div className="tnum text-xs text-zinc-400">{s.timeLabel}</div>
+                <div className="tnum text-xs text-[var(--text-muted)]">{s.timeLabel}</div>
                 <div className="mt-2">{renderSkyIcon(s.point)}</div>
               </div>
             ))}
           </div>
 
-          {/* Connected Curve + Value Labels Seated on Nodes */}
           <svg width={svgW} height={svgH} className="block">
-            {/* Subtle 32°F reference line when viewing Temp or Wet-Bulb */}
             {(metric === 'temp' || metric === 'wetbulb') && minVal <= 35 && maxVal >= 31 && (
               <line
                 x1={16}
                 x2={svgW - 16}
                 y1={getY(32)}
                 y2={getY(32)}
-                stroke="rgba(56, 189, 248, 0.28)"
+                stroke={isLight ? 'rgba(2, 132, 199, 0.35)' : 'rgba(56, 189, 248, 0.28)'}
                 strokeDasharray="4 4"
                 strokeWidth={1}
               />
@@ -222,7 +228,7 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
                     cx={x}
                     cy={y}
                     r={4}
-                    fill="#17191e"
+                    fill={isLight ? '#ffffff' : '#17191e'}
                     stroke={strokeColor}
                     strokeWidth={2.5}
                   />
@@ -230,7 +236,7 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
                     x={x}
                     y={y - 11}
                     textAnchor="middle"
-                    fill="#f4f4f5"
+                    fill={isLight ? '#0f172a' : '#f4f4f5'}
                     fontSize={12}
                     fontWeight={600}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
