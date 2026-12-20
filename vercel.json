@@ -1,0 +1,19 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!data/|assets/|favicon\\.svg|og-card\\.svg).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/data/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, stale-while-revalidate=600"
+        }
+      ]
+    }
+  ]
+}

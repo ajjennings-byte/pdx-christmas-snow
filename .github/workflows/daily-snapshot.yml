@@ -1,0 +1,33 @@
+name: Daily Christmas Snow Model Snapshot
+
+on:
+  schedule:
+    # Runs daily at 14:30 UTC (6:30 AM PST) right after 00Z/06Z global & ensemble runs complete
+    - cron: '30 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  capture-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Capture latest multi-model & ensemble snapshot
+        run: node scripts/capture-snapshot.mjs
+
+      - name: Commit updated snapshot history
+        run: |
+          git config user.name "PDX Snow Watch Bot"
+          git config user.email "actions@github.com"
+          git add public/data/snapshots.json
+          git diff --staged --quiet || git commit -m "chore(data): update daily Christmas snow model snapshot"
+          git push

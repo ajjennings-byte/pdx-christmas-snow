@@ -1,0 +1,115 @@
+{
+  "updatedAtIso": "2026-12-20T20:31:20.051Z",
+  "snapshots": [
+    {
+      "capturedAtIso": "2026-12-19T16:26:21.668Z",
+      "dateLabel": "Dec 19, 8:26 AM",
+      "locations": {
+        "downtown-pdx": {
+          "eveFlakeProbPct": 11,
+          "dayFlakeProbPct": 2,
+          "combinedFlakeProbPct": 12,
+          "eveDustingProbPct": 4,
+          "dayDustingProbPct": 1
+        },
+        "st-johns": {
+          "eveFlakeProbPct": 12,
+          "dayFlakeProbPct": 2,
+          "combinedFlakeProbPct": 13,
+          "eveDustingProbPct": 4,
+          "dayDustingProbPct": 1
+        },
+        "camas": {
+          "eveFlakeProbPct": 22,
+          "dayFlakeProbPct": 5,
+          "combinedFlakeProbPct": 24,
+          "eveDustingProbPct": 14,
+          "dayDustingProbPct": 1
+        },
+        "downtown-vancouver": {
+          "eveFlakeProbPct": 13,
+          "dayFlakeProbPct": 5,
+          "combinedFlakeProbPct": 16,
+          "eveDustingProbPct": 9,
+          "dayDustingProbPct": 1
+        },
+        "felida": {
+          "eveFlakeProbPct": 14,
+          "dayFlakeProbPct": 10,
+          "combinedFlakeProbPct": 19,
+          "eveDustingProbPct": 9,
+          "dayDustingProbPct": 1
+        },
+        "troutdale": {
+          "eveFlakeProbPct": 14,
+          "dayFlakeProbPct": 5,
+          "combinedFlakeProbPct": 17,
+          "eveDustingProbPct": 7,
+          "dayDustingProbPct": 1
+        },
+        "council-crest": {
+          "eveFlakeProbPct": 25,
+          "dayFlakeProbPct": 12,
+          "combinedFlakeProbPct": 30,
+          "eveDustingProbPct": 4,
+          "dayDustingProbPct": 1
+        }
+      }
+    },
+    {
+      "capturedAtIso": "2026-12-20T20:31:20.051Z",
+      "dateLabel": "Dec 20, 12:31 PM",
+      "locations": {
+        "downtown-pdx": {
+          "eveFlakeProbPct": 6,
+          "dayFlakeProbPct": 1,
+          "combinedFlakeProbPct": 7,
+          "eveDustingProbPct": 2,
+          "dayDustingProbPct": 0
+        },
+        "st-johns": {
+          "eveFlakeProbPct": 6,
+          "dayFlakeProbPct": 2,
+          "combinedFlakeProbPct": 7,
+          "eveDustingProbPct": 2,
+          "dayDustingProbPct": 0
+        },
+        "camas": {
+          "eveFlakeProbPct": 16,
+          "dayFlakeProbPct": 6,
+          "combinedFlakeProbPct": 19,
+          "eveDustingProbPct": 5,
+          "dayDustingProbPct": 0
+        },
+        "downtown-vancouver": {
+          "eveFlakeProbPct": 10,
+          "dayFlakeProbPct": 1,
+          "combinedFlakeProbPct": 11,
+          "eveDustingProbPct": 6,
+          "dayDustingProbPct": 0
+        },
+        "felida": {
+          "eveFlakeProbPct": 10,
+          "dayFlakeProbPct": 6,
+          "combinedFlakeProbPct": 13,
+          "eveDustingProbPct": 6,
+          "dayDustingProbPct": 0
+        },
+        "troutdale": {
+          "eveFlakeProbPct": 13,
+          "dayFlakeProbPct": 6,
+          "combinedFlakeProbPct": 16,
+          "eveDustingProbPct": 5,
+          "dayDustingProbPct": 0
+        },
+        "council-crest": {
+          "eveFlakeProbPct": 12,
+          "dayFlakeProbPct": 15,
+          "combinedFlakeProbPct": 21,
+          "eveDustingProbPct": 1,
+          "dayDustingProbPct": 0
+        }
+      }
+    }
+  ]
+}
