@@ -237,8 +237,8 @@ export const App: React.FC = () => {
       <footer className="border-t border-[var(--border-subtle)] py-6 text-xs text-[var(--text-muted)]">
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-2 px-4 sm:flex-row sm:items-center sm:px-6">
           <div>
-            Portland &amp; SW Washington Christmas Weather · Downtown PDX, St. Johns, Camas,
-            Vancouver &amp; Felida
+            Portland &amp; SW Washington Christmas Weather · Downtown PDX, St. Johns, Forest Grove,
+            Camas, Vancouver &amp; Felida
           </div>
           <div>
             Sources: Open-Meteo (9 Models + 122 Ensemble Runs) &amp; NWS Portland (KPQR)

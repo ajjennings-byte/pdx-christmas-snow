@@ -73,6 +73,20 @@ export const MICRO_LOCATIONS: MicroLocation[] = [
     snowAdvantageScore: 7,
   },
   {
+    id: 'forest-grove',
+    name: 'Forest Grove, OR',
+    shortName: 'Forest Grove',
+    state: 'OR',
+    role: 'core',
+    lat: 45.5198,
+    lon: -123.1107,
+    elevationFt: 175,
+    tagline: 'Western Tualatin Valley & Coast Range Foothills',
+    microclimateNotes:
+      'Tucked against the eastern base of the Coast Range at ~175 ft, Forest Grove misses direct Gorge east winds behind the West Hills, but traps stubborn valley-floor cold pools and gets heavier upslope Coast Range moisture.',
+    snowAdvantageScore: 6,
+  },
+  {
     id: 'troutdale',
     name: 'Troutdale / Gorge Mouth',
     shortName: 'Troutdale (Gorge)',

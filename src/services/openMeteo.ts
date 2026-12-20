@@ -20,7 +20,7 @@ import {
 } from '../utils/snowConfidence';
 import { fetchNwsPortlandDiscussion } from './nws';
 
-const CACHE_KEY = 'pdx_christmas_snow_dataset_v4';
+const CACHE_KEY = 'pdx_christmas_snow_dataset_v5';
 const CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
 
 const DETERMINISTIC_HOURLY_VARS = [

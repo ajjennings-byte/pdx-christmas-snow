@@ -92,11 +92,18 @@ export const MetroMap: React.FC<MetroMapProps> = ({
     if (leafletMapRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [45.595, -122.58],
-      zoom: 10,
+      center: [45.585, -122.74],
+      zoom: 9,
       zoomControl: true,
       scrollWheelZoom: false,
     });
+    map.fitBounds(
+      [
+        [45.48, -123.15],
+        [45.73, -122.36],
+      ],
+      { padding: [32, 32] }
+    );
 
     tileLayersRef.current = L.layerGroup().addTo(map);
     gorgeLayerRef.current = L.layerGroup().addTo(map);
@@ -197,6 +204,7 @@ export const MetroMap: React.FC<MetroMapProps> = ({
       'st-johns': 'translate(-88%, -102%)',
       'downtown-vancouver': 'translate(-45%, -108%)',
       felida: 'translate(-50%, -108%)',
+      'forest-grove': 'translate(-50%, -108%)',
       camas: 'translate(-42%, -110%)',
       troutdale: 'translate(-20%, 10px)',
     };
@@ -344,7 +352,7 @@ export const MetroMap: React.FC<MetroMapProps> = ({
     return (
       `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=in&metricTemp=%C2%B0F&metricWind=mph` +
       `&zoom=9&overlay=${windyOverlay}&product=${windyProduct}&level=surface` +
-      `&lat=45.585&lon=-122.565&detailLat=${selectedLoc.lat}&detailLon=${selectedLoc.lon}&marker=true&pressure=true`
+      `&lat=45.585&lon=-122.72&detailLat=${selectedLoc.lat}&detailLon=${selectedLoc.lon}&marker=true&pressure=true`
     );
   }, [selectedLocationId, windyOverlay, windyProduct]);
 

@@ -1,5 +1,5 @@
 {
-  "updatedAtIso": "2026-12-20T20:31:20.051Z",
+  "updatedAtIso": "2026-12-20T21:14:30.090Z",
   "snapshots": [
     {
       "capturedAtIso": "2026-12-19T16:26:21.668Z",
@@ -57,8 +57,8 @@
       }
     },
     {
-      "capturedAtIso": "2026-12-20T20:31:20.051Z",
-      "dateLabel": "Dec 20, 12:31 PM",
+      "capturedAtIso": "2026-12-20T21:14:30.090Z",
+      "dateLabel": "Dec 20, 1:14 PM",
       "locations": {
         "downtown-pdx": {
           "eveFlakeProbPct": 6,
@@ -75,9 +75,9 @@
           "dayDustingProbPct": 0
         },
         "camas": {
-          "eveFlakeProbPct": 16,
+          "eveFlakeProbPct": 17,
           "dayFlakeProbPct": 6,
-          "combinedFlakeProbPct": 19,
+          "combinedFlakeProbPct": 20,
           "eveDustingProbPct": 5,
           "dayDustingProbPct": 0
         },
@@ -90,22 +90,29 @@
         },
         "felida": {
           "eveFlakeProbPct": 10,
-          "dayFlakeProbPct": 6,
-          "combinedFlakeProbPct": 13,
+          "dayFlakeProbPct": 7,
+          "combinedFlakeProbPct": 14,
           "eveDustingProbPct": 6,
           "dayDustingProbPct": 0
         },
+        "forest-grove": {
+          "eveFlakeProbPct": 6,
+          "dayFlakeProbPct": 5,
+          "combinedFlakeProbPct": 9,
+          "eveDustingProbPct": 2,
+          "dayDustingProbPct": 0
+        },
         "troutdale": {
-          "eveFlakeProbPct": 13,
+          "eveFlakeProbPct": 14,
           "dayFlakeProbPct": 6,
-          "combinedFlakeProbPct": 16,
+          "combinedFlakeProbPct": 17,
           "eveDustingProbPct": 5,
           "dayDustingProbPct": 0
         },
         "council-crest": {
-          "eveFlakeProbPct": 12,
+          "eveFlakeProbPct": 13,
           "dayFlakeProbPct": 15,
-          "combinedFlakeProbPct": 21,
+          "combinedFlakeProbPct": 22,
           "eveDustingProbPct": 1,
           "dayDustingProbPct": 0
         }
