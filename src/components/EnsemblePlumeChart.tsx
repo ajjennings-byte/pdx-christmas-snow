@@ -23,17 +23,17 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
 
   if (bands.length < 4) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-6 text-center text-sm text-slate-400">
-        Ensemble member plume data is currently refreshing for {location.name}.
+      <div className="rounded-2xl bg-[#121418] p-6 text-center text-sm text-zinc-400">
+        Ensemble runs are currently refreshing for {location.name}.
       </div>
     );
   }
 
-  const width = 920;
-  const snowH = 210;
-  const tempH = 170;
-  const padL = 48;
-  const padR = 20;
+  const width = 900;
+  const snowH = 200;
+  const tempH = 165;
+  const padL = 46;
+  const padR = 18;
   const padT = 18;
   const padB = 26;
   const plotW = width - padL - padR;
@@ -78,7 +78,6 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
       .map((b, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yMapper(valFn(b)).toFixed(1)}`)
       .join(' ');
 
-  // Holiday window X bounds
   const eveIndices = bands
     .map((b, i) => (b.timeIso.startsWith(christmasEveDate) ? i : -1))
     .filter((i) => i >= 0);
@@ -103,66 +102,47 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Header Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-slate-950/75 px-4 py-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
         <div>
-          <span className="font-bold text-white">
-            {bundle.ensembleTotalMembers}-Member Super-Ensemble Plume ({location.shortName})
-          </span>
-          <span className="ml-2 text-slate-400">
-            ECMWF EPS ({bundle.ensembleFamilyCounts.ecmwf}) + NOAA GEFS (
-            {bundle.ensembleFamilyCounts.gfs}) + DWD ICON-EPS ({bundle.ensembleFamilyCounts.icon})
-          </span>
+          <span className="font-medium text-zinc-200">
+            {bundle.ensembleTotalMembers} individual ensemble members:
+          </span>{' '}
+          ECMWF ({bundle.ensembleFamilyCounts.ecmwf}) · NOAA GEFS ({bundle.ensembleFamilyCounts.gfs}) ·
+          DWD ICON ({bundle.ensembleFamilyCounts.icon})
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+        <div className="flex flex-wrap items-center gap-4">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-3 rounded-sm bg-cyan-400/25 ring-1 ring-cyan-400/50" />
-            P10–P90 Spread
+            <span className="inline-block h-2.5 w-3 rounded-xs bg-sky-400/25" /> 10th–90th %
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-cyan-300" />
-            Median (P50)
+            <span className="inline-block h-0.5 w-4 bg-sky-300" /> Median
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-t border-dashed border-fuchsia-400" />
-            Max Snow Outlier
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-emerald-400" />
-            ECMWF Mean
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-blue-400" />
-            GFS Mean
+            <span className="inline-block h-0.5 w-4 border-t border-dashed border-amber-300" />{' '}
+            Coldest Snow Outlier
           </span>
         </div>
       </div>
 
-      {/* Cumulative Snow Plume SVG */}
-      <div className="overflow-hidden rounded-xl border border-slate-800/90 bg-[#0b1322]/95 p-3">
-        <div className="mb-1 flex items-center justify-between px-2 text-xs">
-          <span className="font-semibold text-cyan-200">
-            10-Day Cumulative Snowfall Distribution (inches)
-          </span>
-          <span className="font-mono-num text-[11px] text-slate-400">
-            Max Single Member Outlier:{' '}
-            <strong className="text-fuchsia-300">
-              {bands[bands.length - 1]?.cumSnowMaxIn.toFixed(1)}&quot;
-            </strong>
+      {/* Cumulative Snowfall Spread */}
+      <div className="rounded-2xl bg-[#121418] p-4">
+        <div className="mb-2 flex items-center justify-between text-xs">
+          <span className="font-medium text-zinc-200">Cumulative Snowfall Spread (inches)</span>
+          <span className="tnum text-zinc-400">
+            Max single run: {bands[bands.length - 1]?.cumSnowMaxIn.toFixed(1)}&quot;
           </span>
         </div>
 
-        <div className="meteogram-scroll overflow-x-auto">
-          <svg viewBox={`0 0 ${width} ${snowH}`} className="min-w-[700px] w-full">
-            {/* Christmas Eve & Day Vertical Highlight Bands */}
+        <div className="clean-scroll overflow-x-auto">
+          <svg viewBox={`0 0 ${width} ${snowH}`} className="min-w-[660px] w-full">
             {eveIndices.length > 1 && (
               <rect
                 x={xAt(eveIndices[0])}
                 y={padT}
                 width={xAt(eveIndices[eveIndices.length - 1]) - xAt(eveIndices[0])}
                 height={snowH - padT - padB}
-                fill="rgba(56, 189, 248, 0.08)"
+                fill="rgba(56, 189, 248, 0.06)"
               />
             )}
             {dayIndices.length > 1 && (
@@ -171,12 +151,11 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                 y={padT}
                 width={xAt(dayIndices[dayIndices.length - 1]) - xAt(dayIndices[0])}
                 height={snowH - padT - padB}
-                fill="rgba(245, 158, 11, 0.08)"
+                fill="rgba(251, 191, 36, 0.06)"
               />
             )}
 
-            {/* Horizontal Y Grid */}
-            {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+            {[0, 0.5, 1].map((frac) => {
               const val = maxSnowY * frac;
               const y = ySnow(val);
               return (
@@ -186,15 +165,15 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                     x2={width - padR}
                     y1={y}
                     y2={y}
-                    stroke="rgba(148, 163, 184, 0.14)"
+                    stroke="rgba(255, 255, 255, 0.07)"
                   />
                   <text
                     x={padL - 8}
                     y={y + 3}
                     textAnchor="end"
-                    fill="#94a3b8"
+                    fill="#71717a"
                     fontSize={10}
-                    fontFamily="JetBrains Mono, monospace"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {val.toFixed(1)}&quot;
                   </text>
@@ -202,49 +181,28 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
               );
             })}
 
-            {/* P10-P90 Fan */}
             <path
               d={buildAreaPath((b) => b.cumSnowP90In, (b) => b.cumSnowP10In, ySnow)}
               fill="rgba(56, 189, 248, 0.16)"
             />
-            {/* P25-P75 Inner Core */}
             <path
               d={buildAreaPath((b) => b.cumSnowP75In, (b) => b.cumSnowP25In, ySnow)}
               fill="rgba(56, 189, 248, 0.28)"
             />
-
-            {/* Family Means */}
-            <path
-              d={buildLinePath((b) => b.byFamily.ecmwfMeanCumSnowIn, ySnow)}
-              fill="none"
-              stroke="#34d399"
-              strokeWidth={1.6}
-            />
-            <path
-              d={buildLinePath((b) => b.byFamily.gfsMeanCumSnowIn, ySnow)}
-              fill="none"
-              stroke="#60a5fa"
-              strokeWidth={1.6}
-            />
-
-            {/* Max Outlier Member */}
             <path
               d={buildLinePath((b) => b.cumSnowMaxIn, ySnow)}
               fill="none"
-              stroke="#e879f9"
+              stroke="#fcd34d"
               strokeDasharray="4 4"
-              strokeWidth={1.6}
+              strokeWidth={1.5}
             />
-
-            {/* Overall Median P50 */}
             <path
               d={buildLinePath((b) => b.cumSnowP50In, ySnow)}
               fill="none"
-              stroke="#67e8f9"
-              strokeWidth={2.4}
+              stroke="#7dd3fc"
+              strokeWidth={2.2}
             />
 
-            {/* Day Ticks */}
             {dayTicks.map((t) => (
               <g key={t.idx}>
                 <line
@@ -252,16 +210,16 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                   x2={xAt(t.idx)}
                   y1={padT}
                   y2={snowH - padB}
-                  stroke="rgba(148, 163, 184, 0.15)"
+                  stroke="rgba(255, 255, 255, 0.06)"
                 />
                 <text
                   x={xAt(t.idx) + 4}
                   y={snowH - 8}
-                  fill={t.isHoliday ? '#fde68a' : '#94a3b8'}
-                  fontWeight={t.isHoliday ? 700 : 500}
+                  fill={t.isHoliday ? '#f4f4f5' : '#71717a'}
+                  fontWeight={t.isHoliday ? 600 : 400}
                   fontSize={10}
                 >
-                  {t.isHoliday ? `🎄 ${t.label}` : t.label}
+                  {t.label}
                 </text>
               </g>
             ))}
@@ -269,26 +227,24 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
         </div>
       </div>
 
-      {/* 2m Temperature Spread Plume vs 32°F Freezing Threshold */}
-      <div className="overflow-hidden rounded-xl border border-slate-800/90 bg-[#0b1322]/95 p-3">
-        <div className="mb-1 flex items-center justify-between px-2 text-xs">
-          <span className="font-semibold text-slate-200">
-            Ensemble 2m Temperature Spread (P10 Cold Tail / P50 Median / P90 Mild Tail)
+      {/* Temperature Spread vs 32°F */}
+      <div className="rounded-2xl bg-[#121418] p-4">
+        <div className="mb-2 flex items-center justify-between text-xs">
+          <span className="font-medium text-zinc-200">
+            Temperature Spread (10th to 90th Percentile)
           </span>
-          <span className="font-mono-num text-[11px] text-cyan-300">
-            Dashed Cyan Line = 32°F Freezing Threshold
-          </span>
+          <span className="text-sky-400">Dashed line = 32°F freezing</span>
         </div>
 
-        <div className="meteogram-scroll overflow-x-auto">
-          <svg viewBox={`0 0 ${width} ${tempH}`} className="min-w-[700px] w-full">
+        <div className="clean-scroll overflow-x-auto">
+          <svg viewBox={`0 0 ${width} ${tempH}`} className="min-w-[660px] w-full">
             {eveIndices.length > 1 && (
               <rect
                 x={xAt(eveIndices[0])}
                 y={padT}
                 width={xAt(eveIndices[eveIndices.length - 1]) - xAt(eveIndices[0])}
                 height={tempH - padT - padB}
-                fill="rgba(56, 189, 248, 0.08)"
+                fill="rgba(56, 189, 248, 0.06)"
               />
             )}
             {dayIndices.length > 1 && (
@@ -297,11 +253,11 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                 y={padT}
                 width={xAt(dayIndices[dayIndices.length - 1]) - xAt(dayIndices[0])}
                 height={tempH - padT - padB}
-                fill="rgba(245, 158, 11, 0.08)"
+                fill="rgba(251, 191, 36, 0.06)"
               />
             )}
 
-            {[minTempY, 32, 40, maxTempY].map((val, idx) => {
+            {[minTempY, 32, 42, maxTempY].map((val, idx) => {
               const y = yTemp(val);
               const isFreeze = val === 32;
               return (
@@ -311,19 +267,19 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                     x2={width - padR}
                     y1={y}
                     y2={y}
-                    stroke={isFreeze ? '#22d3ee' : 'rgba(148, 163, 184, 0.14)'}
+                    stroke={isFreeze ? 'rgba(56, 189, 248, 0.65)' : 'rgba(255, 255, 255, 0.07)'}
                     strokeDasharray={isFreeze ? '5 4' : undefined}
-                    strokeWidth={isFreeze ? 1.5 : 1}
+                    strokeWidth={isFreeze ? 1.4 : 1}
                   />
                   <text
                     x={padL - 8}
                     y={y + 3}
                     textAnchor="end"
-                    fill={isFreeze ? '#22d3ee' : '#94a3b8'}
+                    fill={isFreeze ? '#38bdf8' : '#71717a'}
                     fontSize={10}
-                    fontFamily="JetBrains Mono, monospace"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
-                    {val}°F
+                    {val}°
                   </text>
                 </g>
               );
@@ -331,20 +287,20 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
 
             <path
               d={buildAreaPath((b) => b.tempP90F, (b) => b.tempP10F, yTemp)}
-              fill="rgba(52, 211, 153, 0.18)"
+              fill="rgba(52, 211, 153, 0.16)"
             />
             <path
               d={buildLinePath((b) => b.tempP10F, yTemp)}
               fill="none"
               stroke="#38bdf8"
               strokeDasharray="3 3"
-              strokeWidth={1.4}
+              strokeWidth={1.3}
             />
             <path
               d={buildLinePath((b) => b.tempP50F, yTemp)}
               fill="none"
               stroke="#34d399"
-              strokeWidth={2.2}
+              strokeWidth={2}
             />
 
             {dayTicks.map((t) => (
@@ -352,11 +308,11 @@ export const EnsemblePlumeChart: React.FC<EnsemblePlumeChartProps> = ({
                 key={t.idx}
                 x={xAt(t.idx) + 4}
                 y={tempH - 8}
-                fill={t.isHoliday ? '#fde68a' : '#94a3b8'}
-                fontWeight={t.isHoliday ? 700 : 500}
+                fill={t.isHoliday ? '#f4f4f5' : '#71717a'}
+                fontWeight={t.isHoliday ? 600 : 400}
                 fontSize={10}
               >
-                {t.isHoliday ? `🎄 ${t.label}` : t.label}
+                {t.label}
               </text>
             ))}
           </svg>

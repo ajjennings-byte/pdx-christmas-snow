@@ -1,28 +1,20 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  AlertCircle,
-  ArrowDownRight,
-  ArrowUpRight,
   ChevronDown,
   ChevronUp,
+  CloudRain,
   CloudSnow,
   Droplets,
   ExternalLink,
   Gauge,
-  Info,
-  Minus,
   Mountain,
-  Radio,
-  ShieldCheck,
-  ThermometerSnowflake,
+  Snowflake,
+  Sun,
+  Thermometer,
   Wind,
 } from 'lucide-react';
 import { BENCHMARK_LOCATIONS, CORE_LOCATIONS, getLocationById } from '../config/locations';
-import {
-  HolidayDayVerdict,
-  LocationForecastBundle,
-  MetroWeatherDataset,
-} from '../types/weather';
+import { MetroWeatherDataset } from '../types/weather';
 
 interface HeroVerdictProps {
   dataset: MetroWeatherDataset;
@@ -30,506 +22,465 @@ interface HeroVerdictProps {
   onSelectLocation: (id: string) => void;
 }
 
-const IngredientBadge: React.FC<{
-  icon: React.ReactNode;
-  title: string;
-  status: 'good' | 'marginal' | 'lacking';
-  detail: string;
-}> = ({ icon, title, status, detail }) => {
-  const styles =
-    status === 'good'
-      ? 'border-cyan-400/40 bg-cyan-500/12 text-cyan-200'
-      : status === 'marginal'
-        ? 'border-amber-400/35 bg-amber-500/10 text-amber-200'
-        : 'border-slate-800 bg-slate-900/70 text-slate-400';
-
-  const dot =
-    status === 'good'
-      ? 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]'
-      : status === 'marginal'
-        ? 'bg-amber-400'
-        : 'bg-slate-600';
-
-  return (
-    <div className={`flex items-start gap-2.5 rounded-xl border p-2.5 ${styles}`}>
-      <div className="mt-0.5 shrink-0 opacity-90">{icon}</div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold tracking-wide uppercase">{title}</span>
-          <span className={`h-2 w-2 rounded-full ${dot}`} />
-        </div>
-        <p className="mt-0.5 text-xs leading-snug opacity-90">{detail}</p>
-      </div>
-    </div>
-  );
-};
-
-const DayVerdictCard: React.FC<{
-  verdict: HolidayDayVerdict;
-  isChristmasDay?: boolean;
-}> = ({ verdict, isChristmasDay }) => {
-  const tierStyles = {
-    'likely-snow': {
-      border: 'border-cyan-400/50',
-      glow: 'from-cyan-500/18 via-sky-500/8 to-transparent',
-      badge: 'bg-cyan-400/20 text-cyan-200 border-cyan-400/40',
-      probText: 'text-cyan-300',
-      bar: 'bg-gradient-to-r from-cyan-400 via-sky-400 to-fuchsia-400',
-    },
-    'marginal-mix': {
-      border: 'border-sky-400/40',
-      glow: 'from-sky-500/14 via-indigo-500/6 to-transparent',
-      badge: 'bg-sky-400/20 text-sky-200 border-sky-400/35',
-      probText: 'text-sky-300',
-      bar: 'bg-gradient-to-r from-teal-400 to-cyan-400',
-    },
-    'slight-watch': {
-      border: 'border-amber-400/30',
-      glow: 'from-amber-500/10 via-slate-900/20 to-transparent',
-      badge: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
-      probText: 'text-amber-200',
-      bar: 'bg-gradient-to-r from-amber-400 to-sky-400',
-    },
-    unlikely: {
-      border: 'border-slate-800',
-      glow: 'from-slate-800/35 via-transparent to-transparent',
-      badge: 'bg-slate-800/90 text-slate-300 border-slate-700',
-      probText: 'text-slate-200',
-      bar: 'bg-gradient-to-r from-emerald-400/80 to-teal-400/80',
-    },
-  }[verdict.verdictTier];
-
-  return (
-    <div
-      className={`relative overflow-hidden rounded-2xl border ${tierStyles.border} bg-[#0d1524]/90 p-5 shadow-xl`}
-    >
-      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${tierStyles.glow}`} />
-
-      <div className="relative z-10">
-        {/* Card Header */}
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase ${
-                  isChristmasDay
-                    ? 'border-amber-400/45 bg-amber-500/15 text-amber-200'
-                    : 'border-cyan-400/35 bg-cyan-500/12 text-cyan-200'
-                }`}
-              >
-                {verdict.label}
-              </span>
-              <span className="font-mono-num text-xs font-medium text-slate-400">
-                {verdict.subLabel}
-              </span>
-            </div>
-            <h3 className="font-display mt-2 text-lg font-bold text-white sm:text-xl">
-              {verdict.headline}
-            </h3>
-          </div>
-
-          {/* 24h Trend Delta Chip */}
-          {verdict.trendDeltaPct !== null && (
-            <div
-              title="Change vs. previous captured snapshot"
-              className={`flex items-center gap-1 rounded-lg border px-2 py-1 font-mono-num text-xs font-semibold ${
-                verdict.trendDeltaPct > 0
-                  ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200'
-                  : verdict.trendDeltaPct < 0
-                    ? 'border-rose-400/30 bg-rose-500/10 text-rose-300'
-                    : 'border-slate-700 bg-slate-800/70 text-slate-400'
-              }`}
-            >
-              {verdict.trendDeltaPct > 0 ? (
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              ) : verdict.trendDeltaPct < 0 ? (
-                <ArrowDownRight className="h-3.5 w-3.5" />
-              ) : (
-                <Minus className="h-3.5 w-3.5" />
-              )}
-              <span>
-                {verdict.trendDeltaPct > 0
-                  ? `+${verdict.trendDeltaPct}%`
-                  : verdict.trendDeltaPct < 0
-                    ? `${verdict.trendDeltaPct}%`
-                    : 'Steady'}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Big Probability Trio */}
-        <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-xl border border-slate-800/90 bg-slate-950/55 p-3.5">
-          <div>
-            <div className="text-[11px] font-medium text-slate-400">Flakes in Air</div>
-            <div className={`font-mono-num mt-0.5 text-2xl font-extrabold sm:text-3xl ${tierStyles.probText}`}>
-              {verdict.flakeProbPct}%
-            </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-              <div
-                className={`h-full rounded-full ${tierStyles.bar}`}
-                style={{ width: `${Math.max(4, verdict.flakeProbPct)}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="border-l border-slate-800/80 pl-3">
-            <div className="text-[11px] font-medium text-slate-400">Dusting (≥0.2&quot;)</div>
-            <div className="font-mono-num mt-0.5 text-xl font-bold text-slate-100 sm:text-2xl">
-              {verdict.dustingProbPct}%
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">Grass / rooftops</div>
-          </div>
-
-          <div className="border-l border-slate-800/80 pl-3">
-            <div className="text-[11px] font-medium text-slate-400">1.0&quot;+ Snow</div>
-            <div className="font-mono-num mt-0.5 text-xl font-bold text-slate-100 sm:text-2xl">
-              {verdict.whiteChristmasProbPct}%
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">True accumulation</div>
-          </div>
-        </div>
-
-        {/* Data-Backed Consensus Summary */}
-        <p className="mt-3 text-xs leading-relaxed text-slate-300">{verdict.summary}</p>
-
-        {/* Key Meteorological Metrics Strip */}
-        <div className="mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 px-2.5 py-2">
-            <span className="block text-[10px] tracking-wider text-slate-400 uppercase">
-              High / Low
-            </span>
-            <span className="font-mono-num text-sm font-bold text-white">
-              {verdict.highTempF ?? '--'}° / {verdict.lowTempF ?? '--'}°F
-            </span>
-          </div>
-
-          <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 px-2.5 py-2">
-            <span className="block text-[10px] tracking-wider text-slate-400 uppercase">
-              Min Wet-Bulb
-            </span>
-            <span
-              className={`font-mono-num text-sm font-bold ${
-                verdict.minWetBulbF !== null && verdict.minWetBulbF <= 33
-                  ? 'text-cyan-300'
-                  : 'text-slate-200'
-              }`}
-            >
-              {verdict.minWetBulbF !== null ? `${verdict.minWetBulbF}°F` : '--'}
-            </span>
-          </div>
-
-          <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 px-2.5 py-2">
-            <span className="block text-[10px] tracking-wider text-slate-400 uppercase">
-              Min Snow Level
-            </span>
-            <span className="font-mono-num text-sm font-bold text-slate-200">
-              {verdict.minFreezingLevelFt !== null
-                ? `${verdict.minFreezingLevelFt.toLocaleString()} ft`
-                : '--'}
-            </span>
-          </div>
-
-          <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 px-2.5 py-2">
-            <span className="block text-[10px] tracking-wider text-slate-400 uppercase">
-              Snow Spread (P50–P90)
-            </span>
-            <span className="font-mono-num text-sm font-bold text-cyan-200">
-              {verdict.snowRangeIn.median}&quot; – {verdict.snowRangeIn.p90}&quot;
-              {verdict.snowRangeIn.maxOutlier >= 0.5 && (
-                <span className="ml-1 text-[10px] font-normal text-fuchsia-300">
-                  (max {verdict.snowRangeIn.maxOutlier}&quot;)
-                </span>
-              )}
-            </span>
-          </div>
-        </div>
-
-        {/* 3 PNW Snow Ingredients */}
-        <div className="mt-3.5 space-y-2">
-          <IngredientBadge
-            icon={<Droplets className="h-4 w-4" />}
-            title="1. Pacific Moisture Timing"
-            status={verdict.ingredients.moisture.status}
-            detail={verdict.ingredients.moisture.detail}
-          />
-          <IngredientBadge
-            icon={<ThermometerSnowflake className="h-4 w-4" />}
-            title="2. Thermal & Wet-Bulb Profile"
-            status={verdict.ingredients.coldAir.status}
-            detail={verdict.ingredients.coldAir.detail}
-          />
-          <IngredientBadge
-            icon={<Wind className="h-4 w-4" />}
-            title="3. Columbia Gorge Outflow (KDLS→KTTD)"
-            status={verdict.ingredients.gorgeOutflow.status}
-            detail={verdict.ingredients.gorgeOutflow.detail}
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
+interface DailyBarRow {
+  dateKey: string;
+  dayShort: string;
+  dateNum: string;
+  isEve: boolean;
+  isDay: boolean;
+  lowF: number;
+  highF: number;
+  precipProbPct: number;
+  isSnowOrMix: boolean;
+}
 
 export const HeroVerdict: React.FC<HeroVerdictProps> = ({
   dataset,
   selectedLocationId,
   onSelectLocation,
 }) => {
-  const [showNwsDrawer, setShowNwsDrawer] = useState(false);
+  const [showNwsNotes, setShowNwsNotes] = useState(false);
 
   const location = getLocationById(selectedLocationId);
-  const bundle: LocationForecastBundle | undefined = dataset.locations[location.id];
+  const bundle = dataset.locations[location.id];
+
+  // Build 8-day Apple/Carrot/Hello-Weather daily range bar summary from NBM / ECMWF consensus
+  const dailyRows = useMemo<DailyBarRow[]>(() => {
+    if (!bundle) return [];
+    const series = bundle.models['nbm'] ?? bundle.models['ecmwf'] ?? bundle.models['gfs'];
+    if (!series) return [];
+
+    const byDate = new Map<string, typeof series.hourly>();
+    for (const pt of series.hourly) {
+      if (pt.tempF === null) continue;
+      const dk = pt.timeIso.slice(0, 10);
+      const arr = byDate.get(dk) ?? [];
+      arr.push(pt);
+      byDate.set(dk, arr);
+    }
+
+    const rows: DailyBarRow[] = [];
+    for (const [dk, pts] of byDate.entries()) {
+      if (pts.length < 8) continue;
+      const temps = pts.map((p) => p.tempF!).filter((v) => !Number.isNaN(v));
+      const lowF = Math.round(Math.min(...temps));
+      const highF = Math.round(Math.max(...temps));
+      const totalPrecip = pts.reduce((s, p) => s + (p.precipIn ?? 0), 0);
+      const totalSnow = pts.reduce((s, p) => s + (p.snowIn ?? 0), 0);
+      const minWb = Math.min(...pts.map((p) => p.wetBulbF ?? p.tempF ?? 45));
+
+      const isEve = dk === dataset.christmasEveDate;
+      const isDay = dk === dataset.christmasDayDate;
+
+      const ensBands = bundle.ensembleHourly.filter((b) => b.timeIso.startsWith(dk));
+      const peakEnsSnow =
+        ensBands.length > 0 ? Math.max(...ensBands.map((b) => b.hourlySnowProbPct)) : 0;
+
+      const isSnowOrMix =
+        (isEve && bundle.christmasEve.flakeProbPct >= 20) ||
+        (isDay && bundle.christmasDay.flakeProbPct >= 20) ||
+        totalSnow >= 0.05 ||
+        (totalPrecip >= 0.04 && minWb <= 33.5);
+
+      const precipProbPct = isEve
+        ? bundle.christmasEve.flakeProbPct
+        : isDay
+          ? bundle.christmasDay.flakeProbPct
+          : Math.min(95, Math.round(Math.max(peakEnsSnow, totalPrecip >= 0.25 ? 80 : totalPrecip * 300)));
+
+      const d = new Date(`${dk}T12:00:00-08:00`);
+      rows.push({
+        dateKey: dk,
+        dayShort: isEve ? 'Xmas Eve' : isDay ? 'Christmas' : d.toLocaleDateString('en-US', { weekday: 'short' }),
+        dateNum: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        isEve,
+        isDay,
+        lowF,
+        highF,
+        precipProbPct,
+        isSnowOrMix,
+      });
+    }
+    return rows.slice(0, 8);
+  }, [bundle, dataset.christmasEveDate, dataset.christmasDayDate]);
 
   if (!bundle) return null;
 
-  const confColor =
-    bundle.confidenceLabel === 'High'
-      ? 'text-emerald-300 border-emerald-400/40 bg-emerald-500/12'
-      : bundle.confidenceLabel === 'Moderate'
-        ? 'text-amber-200 border-amber-400/40 bg-amber-500/12'
-        : 'text-rose-200 border-rose-400/40 bg-rose-500/12';
+  const weekMin = dailyRows.length > 0 ? Math.min(...dailyRows.map((r) => r.lowF)) : 28;
+  const weekMax = dailyRows.length > 0 ? Math.max(...dailyRows.map((r) => r.highF)) : 52;
+  const tempSpan = Math.max(8, weekMax - weekMin);
+
+  const eve = bundle.christmasEve;
+  const day = bundle.christmasDay;
+  const combined = bundle.combinedHolidayFlakeProbPct;
+
+  // Dynamic Mercury-Weather sky card atmosphere based on snow odds
+  const skyGradient =
+    combined >= 45
+      ? 'linear-gradient(155deg, #2b5876 0%, #1d3c5e 52%, #15253b 100%)'
+      : combined >= 20
+        ? 'linear-gradient(155deg, #24476b 0%, #19324d 55%, #132236 100%)'
+        : 'linear-gradient(155deg, #1f3a58 0%, #162a40 55%, #121e2e 100%)';
+
+  const primaryAnswer =
+    combined >= 50
+      ? 'Snow or wet mix is genuinely in play'
+      : combined >= 22
+        ? 'Small snow window, mostly on Christmas Eve'
+        : 'Cold rain favored, slight outlier watch';
+
+  const peakGorgeMb = eve.gorgeGradientMb ?? day.gorgeGradientMb ?? 0;
 
   return (
-    <section className="relative z-10 space-y-4">
-      {/* Host Welcome / Daily Briefing Banner */}
-      {dataset.hostNote && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-500/25 bg-gradient-to-r from-cyan-950/45 via-slate-900/80 to-amber-950/25 px-4 py-3 backdrop-blur-md">
-          <div className="flex items-start gap-2.5">
-            <CloudSnow className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-            <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
-              <span className="font-semibold text-cyan-200">{dataset.hostNote.title}: </span>
-              {dataset.hostNote.message}
-            </p>
-          </div>
-          {dataset.snapshots.length > 0 && (
-            <span className="shrink-0 rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-1 font-mono-num text-[11px] text-slate-400">
-              Baseline tracked ({dataset.snapshots.length}{' '}
-              {dataset.snapshots.length === 1 ? 'snapshot' : 'snapshots'})
-            </span>
-          )}
-        </div>
-      )}
+    <section className="space-y-4">
+      {/* Top 2-Column Native Weather Layout: Mercury Sky Hero + Carrot/Hello Weather 8-Day Range Bars */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* Left (7 cols): Mercury Weather Style Drenched Atmospheric Sky Card */}
+        <div
+          className="flex flex-col justify-between rounded-[26px] p-6 text-white shadow-lg sm:p-7 lg:col-span-7"
+          style={{ background: skyGradient }}
+        >
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                  {location.name}
+                </h1>
+                <p className="tnum mt-0.5 text-sm text-sky-100/75">
+                  {location.tagline} · {location.elevationFt.toLocaleString()} ft elevation
+                </p>
+              </div>
 
-      {/* Selected Micro-Location Spotlight Header */}
-      <div className="rounded-2xl border border-slate-800/90 bg-[#0b1220]/90 p-5 shadow-2xl backdrop-blur-md">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              {location.role === 'benchmark' ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold tracking-wider text-amber-200 uppercase">
-                  <Gauge className="h-3 w-3" />
-                  {location.benchmarkTag}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-cyan-400/35 bg-cyan-500/12 px-2 py-0.5 text-[11px] font-bold tracking-wider text-cyan-300 uppercase">
-                  Micro-Location Focus
-                </span>
-              )}
-
-              <span className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-800/80 px-2 py-0.5 font-mono-num text-xs font-medium text-slate-300">
-                <Mountain className="h-3 w-3 text-cyan-400" />
-                Elev {location.elevationFt.toLocaleString()} ft
-              </span>
-
-              <span className="font-mono-num text-xs text-slate-500">
-                {location.lat.toFixed(3)}°N, {Math.abs(location.lon).toFixed(3)}°W
+              <span className="tnum rounded-full bg-white/14 px-3 py-1 text-xs font-medium text-white/95 backdrop-blur-xs">
+                Confidence: {bundle.confidenceLabel} ({bundle.confidenceScore}%)
               </span>
             </div>
 
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              Will It Snow in <span className="text-cyan-300">{location.name}</span>?
-            </h1>
+            {/* Big Clean Mercury-Style Readout */}
+            <div className="mt-7 flex flex-wrap items-baseline gap-4">
+              <div className="tnum text-7xl font-semibold tracking-tighter text-white sm:text-8xl">
+                {combined}%
+              </div>
+              <div className="max-w-xs">
+                <div className="text-lg font-medium text-white leading-snug">{primaryAnswer}</div>
+                <div className="mt-1 text-xs text-sky-100/80 leading-relaxed">
+                  Chance of seeing snowflakes in the air on Dec 24 or Dec 25 across{' '}
+                  {bundle.ensembleTotalMembers || 122} ensemble runs and 9 weather models.
+                </div>
+              </div>
+            </div>
 
-            <p className="max-w-3xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+            {/* Plain-English Human Commentary (Acme / Dark Sky & Carrot tone) */}
+            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-sky-50/90">
               {location.microclimateNotes}
+              {location.hillCallout ? ` (${location.hillCallout}.)` : ''}
             </p>
-
-            {location.hillCallout && (
-              <div className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-200">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                <span>{location.hillCallout}</span>
-              </div>
-            )}
           </div>
 
-          {/* Combined Holiday Odds + Confidence Meter Box */}
-          <div className="flex flex-col gap-2.5 rounded-xl border border-slate-800 bg-slate-950/75 p-4 sm:flex-row sm:items-center lg:shrink-0">
-            <div className="pr-2 sm:border-r sm:border-slate-800 sm:pr-4">
-              <div className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                Combined Dec 24–25 Flake Odds
-              </div>
-              <div className="mt-0.5 flex items-baseline gap-2">
-                <span className="font-mono-num text-3xl font-extrabold text-cyan-300">
-                  {bundle.combinedHolidayFlakeProbPct}%
-                </span>
-                <span className="text-xs text-slate-400">
-                  ({bundle.ensembleTotalMembers || 122} ensemble runs)
+          {/* Mercury-Style Bottom Inline 4-Column Stat Strip */}
+          <div className="mt-7 grid grid-cols-2 gap-4 border-t border-white/14 pt-4 sm:grid-cols-4">
+            <div>
+              <div className="text-xs text-sky-100/70">Christmas Eve</div>
+              <div className="tnum mt-0.5 text-lg font-semibold text-white">
+                {eve.flakeProbPct}%{' '}
+                <span className="text-xs font-normal text-sky-100/75">
+                  ({eve.highTempF ?? '--'}°/{eve.lowTempF ?? '--'}°)
                 </span>
               </div>
             </div>
 
-            <div className="max-w-xs">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                  Forecast Confidence:
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono-num text-xs font-bold ${confColor}`}
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  {bundle.confidenceLabel} ({bundle.confidenceScore}/100)
+            <div>
+              <div className="text-xs text-sky-100/70">Christmas Day</div>
+              <div className="tnum mt-0.5 text-lg font-semibold text-white">
+                {day.flakeProbPct}%{' '}
+                <span className="text-xs font-normal text-sky-100/75">
+                  ({day.highTempF ?? '--'}°/{day.lowTempF ?? '--'}°)
                 </span>
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-slate-400">
-                {bundle.confidenceReasoning}
-              </p>
+            </div>
+
+            <div>
+              <div className="text-xs text-sky-100/70">Dusting (0.2&quot;+)</div>
+              <div className="tnum mt-0.5 text-lg font-semibold text-white">
+                {Math.max(eve.dustingProbPct, day.dustingProbPct)}%
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs text-sky-100/70">Gorge Gradient</div>
+              <div className="tnum mt-0.5 text-lg font-semibold text-white">
+                {peakGorgeMb >= 0 ? `+${peakGorgeMb.toFixed(1)}` : peakGorgeMb.toFixed(1)} mb
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Dual Christmas Eve & Christmas Day Verdict Cards */}
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
-          <DayVerdictCard verdict={bundle.christmasEve} />
-          <DayVerdictCard verdict={bundle.christmasDay} isChristmasDay />
-        </div>
+        {/* Right (5 cols): Carrot / Hello Weather 8-Day Temperature Range Card */}
+        <div className="flex flex-col justify-between rounded-[26px] bg-[#17191e] p-5 sm:p-6 lg:col-span-5">
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                8-Day Outlook &amp; Holiday Window
+              </h2>
+              <span className="text-[11px] text-zinc-500">NBM 2.5km + Ensemble</span>
+            </div>
 
-        {/* All 5 Neighborhoods + 2 Benchmarks Side-by-Side Comparison Matrix */}
-        <div className="mt-5 border-t border-slate-800/80 pt-4">
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-bold tracking-wider text-slate-300 uppercase">
-              Metro Micro-Location Snow Odds Matrix (Dec 24 Eve / Dec 25 Day)
-            </h2>
-            <span className="text-[11px] text-slate-400">
-              Click any neighborhood or benchmark to inspect its full 9-model meteograms
-            </span>
-          </div>
+            <div className="divide-y divide-white/[0.05]">
+              {dailyRows.map((row) => {
+                const leftPct = ((row.lowF - weekMin) / tempSpan) * 100;
+                const widthPct = Math.max(12, ((row.highF - row.lowF) / tempSpan) * 100);
+                const isHoliday = row.isEve || row.isDay;
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-            {[...CORE_LOCATIONS, ...BENCHMARK_LOCATIONS].map((loc) => {
-              const b = dataset.locations[loc.id];
-              if (!b) return null;
-              const isSelected = loc.id === selectedLocationId;
-              const isBench = loc.role === 'benchmark';
+                // Bar gradient: cool ice blue on cold low end, soft teal/amber on mild end
+                const barBg =
+                  row.lowF <= 33
+                    ? 'linear-gradient(90deg, #38bdf8 0%, #34d399 65%, #fbbf24 100%)'
+                    : 'linear-gradient(90deg, #2dd4bf 0%, #a3e635 60%, #fb923c 100%)';
 
-              return (
-                <button
-                  key={loc.id}
-                  onClick={() => onSelectLocation(loc.id)}
-                  className={`group flex flex-col justify-between rounded-xl border p-2.5 text-left transition ${
-                    isSelected
-                      ? isBench
-                        ? 'border-amber-400/70 bg-amber-500/15 ring-1 ring-amber-400/40'
-                        : 'border-cyan-400/70 bg-cyan-500/15 ring-1 ring-cyan-400/40'
-                      : isBench
-                        ? 'border-dashed border-amber-500/25 bg-slate-950/55 hover:border-amber-400/50'
-                        : 'border-slate-800/90 bg-slate-950/55 hover:border-slate-700 hover:bg-slate-900/80'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="truncate text-xs font-bold text-white">
-                        {loc.shortName.replace(' (1,073 ft)', '')}
-                      </span>
-                      <span className="font-mono-num text-[10px] text-slate-400">
-                        {loc.elevationFt}&apos;
-                      </span>
-                    </div>
-                    {isBench && (
-                      <span className="mt-0.5 inline-block text-[9px] font-semibold tracking-wider text-amber-300/90 uppercase">
-                        {loc.id === 'troutdale' ? 'East Wind' : 'Snow Level'}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-2">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-[10px] text-slate-400">Holiday</span>
+                return (
+                  <div
+                    key={row.dateKey}
+                    className={`flex items-center gap-2.5 py-2.5 ${
+                      isHoliday ? '-mx-2.5 rounded-xl bg-white/[0.04] px-2.5' : ''
+                    }`}
+                  >
+                    {/* Day Name */}
+                    <div className="w-[118px] shrink-0 whitespace-nowrap">
                       <span
-                        className={`font-mono-num text-base font-extrabold ${
-                          b.combinedHolidayFlakeProbPct >= 45
-                            ? 'text-cyan-300'
-                            : b.combinedHolidayFlakeProbPct >= 20
-                              ? 'text-sky-300'
-                              : 'text-slate-200'
+                        className={`text-sm ${
+                          isHoliday ? 'font-semibold text-white' : 'font-medium text-zinc-300'
                         }`}
                       >
-                        {b.combinedHolidayFlakeProbPct}%
+                        {row.dayShort}
                       </span>
+                      <span className="tnum ml-1.5 text-[11px] text-zinc-500">{row.dateNum}</span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between border-t border-slate-800/80 pt-1 font-mono-num text-[10px] text-slate-400">
-                      <span>Eve {b.christmasEve.flakeProbPct}%</span>
-                      <span>Day {b.christmasDay.flakeProbPct}%</span>
+
+                    {/* Weather Icon + Precip/Snow % (Hello Weather style) */}
+                    <div className="flex w-16 shrink-0 items-center gap-1.5">
+                      {row.isSnowOrMix ? (
+                        <CloudSnow className="h-4 w-4 shrink-0 text-sky-300" />
+                      ) : row.precipProbPct >= 25 ? (
+                        <CloudRain className="h-4 w-4 shrink-0 text-sky-400" />
+                      ) : (
+                        <Sun className="h-4 w-4 shrink-0 text-amber-300" />
+                      )}
+                      {row.precipProbPct >= 5 && (
+                        <span
+                          className={`tnum text-xs font-semibold ${
+                            row.isSnowOrMix ? 'text-sky-300' : 'text-sky-400/90'
+                          }`}
+                        >
+                          {row.precipProbPct}%
+                        </span>
+                      )}
                     </div>
+
+                    {/* Low Temp */}
+                    <span
+                      className={`tnum w-8 shrink-0 text-right text-sm ${
+                        row.lowF <= 33 ? 'font-semibold text-sky-300' : 'text-zinc-400'
+                      }`}
+                    >
+                      {row.lowF}°
+                    </span>
+
+                    {/* Carrot / Apple Weather Proportional Range Pill */}
+                    <div className="relative h-1.5 flex-1 rounded-full bg-zinc-800">
+                      <div
+                        className="absolute top-0 h-1.5 rounded-full"
+                        style={{
+                          left: `${Math.max(0, Math.min(88, leftPct))}%`,
+                          width: `${Math.min(100 - leftPct, widthPct)}%`,
+                          background: barBg,
+                        }}
+                      />
+                    </div>
+
+                    {/* High Temp */}
+                    <span className="tnum w-8 shrink-0 text-right text-sm font-medium text-zinc-100">
+                      {row.highF}°
+                    </span>
                   </div>
-                </button>
-              );
-            })}
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-3 pt-2 text-xs text-zinc-500">
+            {bundle.confidenceReasoning}
           </div>
         </div>
+      </div>
 
-        {/* Collapsible Live NWS Portland Forecaster Discussion */}
-        {dataset.nwsDiscussion && (
-          <div className="mt-4 rounded-xl border border-slate-800/90 bg-slate-950/65">
+      {/* Carrot / Hello Weather Matte Detail Grid (Zero Nested Borders!) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="rounded-[20px] bg-[#17191e] p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-sky-400 uppercase">
+            <Snowflake className="h-3.5 w-3.5" />
+            <span>Dec 24 Eve</span>
+          </div>
+          <div className="tnum mt-2 text-2xl font-semibold text-white">{eve.flakeProbPct}%</div>
+          <p className="mt-1 text-xs text-zinc-400">
+            {eve.ensembleMembersWithFlakes} of {eve.ensembleMembersTotal} runs show flakes
+          </p>
+        </div>
+
+        <div className="rounded-[20px] bg-[#17191e] p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-amber-400 uppercase">
+            <Snowflake className="h-3.5 w-3.5" />
+            <span>Dec 25 Day</span>
+          </div>
+          <div className="tnum mt-2 text-2xl font-semibold text-white">{day.flakeProbPct}%</div>
+          <p className="mt-1 text-xs text-zinc-400">
+            {day.ensembleMembersWithFlakes} of {day.ensembleMembersTotal} runs show flakes
+          </p>
+        </div>
+
+        <div className="rounded-[20px] bg-[#17191e] p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-teal-400 uppercase">
+            <Thermometer className="h-3.5 w-3.5" />
+            <span>Min Wet-Bulb</span>
+          </div>
+          <div className="tnum mt-2 text-2xl font-semibold text-white">
+            {eve.minWetBulbF !== null ? `${eve.minWetBulbF}°` : '--'}
+          </div>
+          <p className="mt-1 text-xs text-zinc-400">Needs 33.5° or lower for snow</p>
+        </div>
+
+        <div className="rounded-[20px] bg-[#17191e] p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-indigo-400 uppercase">
+            <Mountain className="h-3.5 w-3.5" />
+            <span>Snow Level</span>
+          </div>
+          <div className="tnum mt-2 text-2xl font-semibold text-white">
+            {eve.minFreezingLevelFt !== null
+              ? `${eve.minFreezingLevelFt.toLocaleString()} ft`
+              : '--'}
+          </div>
+          <p className="mt-1 text-xs text-zinc-400">
+            Station sits at {location.elevationFt.toLocaleString()} ft
+          </p>
+        </div>
+
+        <div className="rounded-[20px] bg-[#17191e] p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-emerald-400 uppercase">
+            <Wind className="h-3.5 w-3.5" />
+            <span>Gorge Flow</span>
+          </div>
+          <div className="tnum mt-2 text-2xl font-semibold text-white">
+            {peakGorgeMb >= 0 ? `+${peakGorgeMb.toFixed(1)}` : peakGorgeMb.toFixed(1)} mb
+          </div>
+          <p className="mt-1 text-xs text-zinc-400">
+            {peakGorgeMb >= 3.5
+              ? 'Strong cold east outflow'
+              : peakGorgeMb >= 1.2
+                ? 'Light east Gorge breeze'
+                : 'Milder west/valley flow'}
+          </p>
+        </div>
+
+        <div className="rounded-[20px] bg-[#17191e] p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-blue-400 uppercase">
+            <Droplets className="h-3.5 w-3.5" />
+            <span>Snow Range</span>
+          </div>
+          <div className="tnum mt-2 text-2xl font-semibold text-white">
+            {eve.snowRangeIn.median}&quot;–{Math.max(eve.snowRangeIn.p90, day.snowRangeIn.p90)}&quot;
+          </div>
+          <p className="mt-1 text-xs text-zinc-400">
+            Outlier ceiling: {Math.max(eve.snowRangeIn.maxOutlier, day.snowRangeIn.maxOutlier)}&quot;
+          </p>
+        </div>
+      </div>
+
+      {/* EverythingWeather-Inspired Saved Locations Comparison Strip + NWS Portland Forecaster Note */}
+      <div className="rounded-[24px] bg-[#17191e] p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+            All Metro Locations · Christmas Eve &amp; Day Snow Chance
+          </h2>
+          {dataset.nwsDiscussion && (
             <button
-              onClick={() => setShowNwsDrawer((v) => !v)}
-              className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-xs font-semibold text-slate-200 hover:text-white"
+              onClick={() => setShowNwsNotes((v) => !v)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 hover:text-sky-300"
             >
-              <div className="flex items-center gap-2">
-                <Radio className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Live Human Forecaster Context — {dataset.nwsDiscussion.office}</span>
-                {dataset.nwsDiscussion.issuedAtIso && (
-                  <span className="hidden font-mono-num text-[11px] font-normal text-slate-400 sm:inline">
-                    (Issued{' '}
-                    {new Date(dataset.nwsDiscussion.issuedAtIso).toLocaleString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
-                    )
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-1 text-cyan-300">
-                <span>{showNwsDrawer ? 'Hide AFD' : 'Read Forecaster Notes'}</span>
-                {showNwsDrawer ? (
-                  <ChevronUp className="h-4 w-4" />
-                ) : (
-                  <ChevronDown className="h-4 w-4" />
-                )}
-              </div>
+              <span>NWS Portland Forecaster Discussion</span>
+              {showNwsNotes ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
             </button>
+          )}
+        </div>
 
-            {showNwsDrawer && (
-              <div className="space-y-2.5 border-t border-slate-800/80 px-4 py-3 text-xs leading-relaxed text-slate-300">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+          {[...CORE_LOCATIONS, ...BENCHMARK_LOCATIONS].map((loc) => {
+            const b = dataset.locations[loc.id];
+            if (!b) return null;
+            const active = loc.id === selectedLocationId;
+            const isBench = loc.role === 'benchmark';
+
+            return (
+              <button
+                key={loc.id}
+                onClick={() => onSelectLocation(loc.id)}
+                className={`flex flex-col justify-between rounded-2xl p-3 text-left transition ${
+                  active
+                    ? 'bg-[#262932] ring-1 ring-white/25'
+                    : 'bg-[#1e2027] hover:bg-[#242730]'
+                }`}
+              >
                 <div>
-                  <span className="font-semibold text-cyan-300">Regional Synopsis: </span>
-                  {dataset.nwsDiscussion.synopsisExcerpt}
-                </div>
-                {dataset.nwsDiscussion.holidayMentionExcerpt && (
-                  <div className="rounded-lg border border-cyan-500/20 bg-cyan-950/25 p-2.5">
-                    <span className="font-semibold text-amber-300">
-                      Extended / Winter Weather Mentions:{' '}
-                    </span>
-                    {dataset.nwsDiscussion.holidayMentionExcerpt}
+                  <div className="truncate text-xs font-semibold text-white">
+                    {loc.shortName.replace(' (1,073 ft)', '')}
                   </div>
-                )}
-                <div className="flex items-center justify-between pt-1 text-[11px] text-slate-400">
-                  <span className="flex items-center gap-1">
-                    <Info className="h-3.5 w-3.5 text-slate-500" />
-                    Pulled live from NOAA/NWS Portland Area Forecast Discussion
-                  </span>
-                  <a
-                    href={dataset.nwsDiscussion.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-cyan-300 hover:underline"
-                  >
-                    Full NWS Discussion <ExternalLink className="h-3 w-3" />
-                  </a>
+                  <div className="tnum text-[11px] text-zinc-400">
+                    {isBench
+                      ? loc.id === 'troutdale'
+                        ? 'Gorge ref'
+                        : '1,073 ft ref'
+                      : `${loc.elevationFt} ft`}
+                  </div>
                 </div>
-              </div>
+
+                <div className="mt-3 flex items-baseline justify-between">
+                  <span
+                    className={`tnum text-xl font-semibold ${
+                      b.combinedHolidayFlakeProbPct >= 25 ? 'text-sky-300' : 'text-white'
+                    }`}
+                  >
+                    {b.combinedHolidayFlakeProbPct}%
+                  </span>
+                  <span className="tnum text-[11px] text-zinc-400">
+                    {b.christmasEve.lowTempF ?? '--'}°
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {showNwsNotes && dataset.nwsDiscussion && (
+          <div className="mt-4 space-y-2 border-t border-white/[0.06] pt-4 text-xs leading-relaxed text-zinc-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-400">
+              <span className="font-medium text-zinc-200">{dataset.nwsDiscussion.office}</span>
+              <a
+                href={dataset.nwsDiscussion.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-sky-400 hover:underline"
+              >
+                Read full Area Forecast Discussion <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <p>{dataset.nwsDiscussion.synopsisExcerpt}</p>
+            {dataset.nwsDiscussion.holidayMentionExcerpt && (
+              <p className="rounded-xl bg-[#1e2128] p-3 text-zinc-200">
+                <span className="font-semibold text-sky-300">Extended snow / wind notes: </span>
+                {dataset.nwsDiscussion.holidayMentionExcerpt}
+              </p>
             )}
           </div>
         )}

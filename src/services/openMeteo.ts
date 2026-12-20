@@ -20,7 +20,7 @@ import {
 } from '../utils/snowConfidence';
 import { fetchNwsPortlandDiscussion } from './nws';
 
-const CACHE_KEY = 'pdx_christmas_snow_dataset_v3';
+const CACHE_KEY = 'pdx_christmas_snow_dataset_v4';
 const CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
 
 const DETERMINISTIC_HOURLY_VARS = [
@@ -104,9 +104,14 @@ async function fetchAllModelsSingleBatch(
     `&timezone=America%2FLos_Angeles&forecast_days=10`;
 
   try {
-    const res = await fetch(url);
+    let res = await fetch(url);
+    if (!res.ok) {
+      await new Promise((r) => setTimeout(r, 900));
+      res = await fetch(url);
+    }
     if (!res.ok) return null;
     const json = await res.json();
+    if (json?.error) return null;
     return Array.isArray(json) ? json : [json];
   } catch {
     return null;
@@ -122,9 +127,14 @@ async function fetchEnsembleForAllLocations(latsCsv: string, lonsCsv: string) {
     `&timezone=America%2FLos_Angeles&forecast_days=10`;
 
   try {
-    const res = await fetch(url);
+    let res = await fetch(url);
+    if (!res.ok) {
+      await new Promise((r) => setTimeout(r, 900));
+      res = await fetch(url);
+    }
     if (!res.ok) return null;
     const json = await res.json();
+    if (json?.error) return null;
     return Array.isArray(json) ? json : [json];
   } catch {
     return null;
@@ -170,7 +180,11 @@ export async function loadMetroWeatherDataset(forceRefresh = false): Promise<Met
       const raw = window.localStorage.getItem(CACHE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as { savedAtMs: number; dataset: MetroWeatherDataset };
-        if (Date.now() - parsed.savedAtMs < CACHE_TTL_MS && parsed.dataset) {
+        if (
+          Date.now() - parsed.savedAtMs < CACHE_TTL_MS &&
+          parsed.dataset &&
+          parsed.dataset.locations?.['downtown-pdx']?.christmasEve?.highTempF !== null
+        ) {
           return { ...parsed.dataset, fromCache: true };
         }
       }
@@ -205,6 +219,10 @@ export async function loadMetroWeatherDataset(forceRefresh = false): Promise<Met
     fetchStaticSnapshots(),
     fetchHostNote(),
   ]);
+
+  if (!multiModelLocs || multiModelLocs.length === 0) {
+    throw new Error('Weather model servers are momentarily busy. Tap Try Again in a moment.');
+  }
 
   const fetchedAtIso = new Date().toISOString();
   const priorSnap = findPreviousSnapshotForTrends(snapshots, fetchedAtIso);

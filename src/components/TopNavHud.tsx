@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  BookOpen,
-  Check,
-  Compass,
-  MapPin,
-  RefreshCw,
-  Share2,
-  Snowflake,
-  Sparkles,
-  Thermometer,
-} from 'lucide-react';
+import { Check, RefreshCw, Share } from 'lucide-react';
 import { BENCHMARK_LOCATIONS, CORE_LOCATIONS } from '../config/locations';
 import { MicroLocation } from '../types/weather';
 
@@ -20,8 +10,6 @@ interface TopNavHudProps {
   onSelectLocation: (id: string) => void;
   useWetBulb: boolean;
   onToggleWetBulb: () => void;
-  snowFxEnabled: boolean;
-  onToggleSnowFx: () => void;
   fetchedAtIso: string | null;
   isRefreshing: boolean;
   onRefresh: () => void;
@@ -35,179 +23,143 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
   onSelectLocation,
   useWetBulb,
   onToggleWetBulb,
-  snowFxEnabled,
-  onToggleSnowFx,
   fetchedAtIso,
   isRefreshing,
   onRefresh,
   locationProbs,
 }) => {
-  const [copiedToast, setCopiedToast] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const activeLoc: MicroLocation =
     [...CORE_LOCATIONS, ...BENCHMARK_LOCATIONS].find((l) => l.id === selectedLocationId) ??
     CORE_LOCATIONS[0];
 
-  const formattedUpdatedTime = fetchedAtIso
+  const updatedLabel = fetchedAtIso
     ? new Date(fetchedAtIso).toLocaleTimeString('en-US', {
         hour: 'numeric',
         minute: '2-digit',
       })
-    : 'Loading...';
+    : '';
 
   const handleShare = async () => {
     const shareUrl = new URL(window.location.href);
     shareUrl.searchParams.set('loc', selectedLocationId);
     const prob = locationProbs?.[selectedLocationId];
-    const shareText =
+    const text =
       prob !== undefined
-        ? `${activeLoc.name} Christmas Eve/Day snow watch: ${prob}% chance of flakes across 8 models + 122 ensemble runs.`
-        : `Live multi-model Christmas snow forecast for ${activeLoc.name}`;
+        ? `${activeLoc.name}: ${prob}% chance of seeing snow over Christmas Eve & Christmas Day.`
+        : `Christmas weather forecast for ${activeLoc.name}`;
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `PDX & SW WA Christmas Snow Watch — ${activeLoc.shortName}`,
-          text: shareText,
+          title: `${activeLoc.shortName} Christmas Weather`,
+          text,
           url: shareUrl.toString(),
         });
         return;
       } catch {
-        // user cancelled or fallback to clipboard
+        // fallback to clipboard
       }
     }
 
     try {
       await navigator.clipboard.writeText(shareUrl.toString());
-      setCopiedToast(true);
-      setTimeout(() => setCopiedToast(false), 2400);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
     } catch {
       // ignore
     }
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#080d16]/88 backdrop-blur-xl">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6">
-        {/* Top Row: Brand, Route Switcher, Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 py-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => onChangePage('forecast')}
-              className="group flex items-center gap-2.5 text-left focus:outline-none"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/35 bg-gradient-to-br from-cyan-500/20 via-sky-500/10 to-amber-500/15 shadow-lg shadow-cyan-950/50 transition group-hover:border-cyan-300/60">
-                <Snowflake className="h-5 w-5 text-cyan-300 transition-transform duration-500 group-hover:rotate-45" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
-                    PDX &amp; SW WA Snow Watch
-                  </span>
-                  <span className="hidden rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 font-mono-num text-[10px] font-semibold tracking-wider text-amber-300 uppercase sm:inline-block">
-                    Christmas &apos;26
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  9 Weather Models + 122 Ensemble Runs • Live Gorge Telemetry
-                </p>
-              </div>
-            </button>
-          </div>
+    <header className="sticky top-0 z-40 bg-[#0e0f12]/90 backdrop-blur-md">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* Clean Native App Top Bar */}
+        <div className="flex items-center justify-between gap-3 py-3.5">
+          <button
+            onClick={() => onChangePage('forecast')}
+            className="text-left focus:outline-none"
+          >
+            <div className="text-[15px] font-semibold tracking-tight text-white sm:text-base">
+              Portland &amp; SW WA Christmas Weather
+            </div>
+            <div className="tnum text-xs text-zinc-400">
+              Dec 24 &amp; 25 snow outlook{updatedLabel ? ` · Updated ${updatedLabel}` : ''}
+            </div>
+          </button>
 
-          {/* Primary Page Tabs */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/80 p-1">
-            <button
-              onClick={() => onChangePage('forecast')}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
-                activePage === 'forecast'
-                  ? 'bg-cyan-500/20 text-cyan-200 shadow-inner ring-1 ring-cyan-400/40'
-                  : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
-              }`}
-            >
-              <Compass className="h-3.5 w-3.5" />
-              <span>Forecast HQ</span>
-            </button>
-            <button
-              onClick={() => onChangePage('models')}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
-                activePage === 'models'
-                  ? 'bg-amber-500/20 text-amber-200 shadow-inner ring-1 ring-amber-400/40'
-                  : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
-              }`}
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>Understanding Models</span>
-            </button>
-          </div>
-
-          {/* Telemetry Actions */}
           <div className="flex items-center gap-2">
+            {/* iOS-style Segmented Control */}
+            <div className="flex items-center rounded-full bg-[#1a1c21] p-1">
+              <button
+                onClick={() => onChangePage('forecast')}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                  activePage === 'forecast'
+                    ? 'bg-[#2c2f37] text-white shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Forecast
+              </button>
+              <button
+                onClick={() => onChangePage('models')}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                  activePage === 'models'
+                    ? 'bg-[#2c2f37] text-white shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Models Guide
+              </button>
+            </div>
+
             {activePage === 'forecast' && (
               <button
                 onClick={onToggleWetBulb}
-                title="Wet-bulb temperature accounts for evaporative cooling in dry Gorge east winds—the true rain/snow line!"
-                className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition md:flex ${
+                title="Wet-bulb accounts for evaporative cooling in dry east winds"
+                className={`hidden rounded-full px-3 py-1.5 text-xs font-medium transition md:inline-flex ${
                   useWetBulb
-                    ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
-                    : 'border-slate-700/80 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+                    ? 'bg-sky-500 text-white'
+                    : 'bg-[#1a1c21] text-zinc-300 hover:bg-[#24272e]'
                 }`}
               >
-                <Thermometer className="h-3.5 w-3.5 text-cyan-400" />
-                <span>{useWetBulb ? 'Showing Wet-Bulb °F' : 'Air Temp °F'}</span>
+                {useWetBulb ? 'Wet-Bulb °F' : 'Air Temp °F'}
               </button>
             )}
 
             <button
-              onClick={onToggleSnowFx}
-              title="Toggle ambient snow particles"
-              className={`rounded-lg border p-1.5 transition ${
-                snowFxEnabled
-                  ? 'border-cyan-500/35 bg-cyan-500/10 text-cyan-300'
-                  : 'border-slate-800 bg-slate-900/60 text-slate-500 hover:text-slate-300'
-              }`}
-            >
-              <Sparkles className="h-4 w-4" />
-            </button>
-
-            <button
               onClick={onRefresh}
               disabled={isRefreshing}
-              title="Pull latest model runs from Open-Meteo & NWS Portland"
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-cyan-400/40 hover:text-white disabled:opacity-50"
+              title="Refresh model data"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1a1c21] text-zinc-300 transition hover:bg-[#252830] hover:text-white disabled:opacity-40"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-cyan-400 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span className="hidden font-mono-num sm:inline">{formattedUpdatedTime}</span>
+              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
 
             <button
               onClick={handleShare}
-              className="flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-500/25"
+              title={`Share ${activeLoc.shortName} link`}
+              className="flex h-8 items-center gap-1.5 rounded-full bg-[#1a1c21] px-3 text-xs font-medium text-zinc-200 transition hover:bg-[#252830] hover:text-white"
             >
-              {copiedToast ? (
+              {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-300" />
-                  <span>Link Copied!</span>
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <Share2 className="h-3.5 w-3.5 text-cyan-300" />
-                  <span className="hidden sm:inline">Share {activeLoc.shortName}</span>
-                  <span className="sm:hidden">Share</span>
+                  <Share className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Share</span>
                 </>
               )}
             </button>
           </div>
         </div>
 
-        {/* Second Row (Forecast HQ only): Micro-Location & Benchmark Switcher */}
+        {/* Clean Location Pill Strip (Foreca / Hello Weather style) */}
         {activePage === 'forecast' && (
-          <div className="meteogram-scroll flex items-center gap-1.5 overflow-x-auto border-t border-slate-800/60 py-2 lg:flex-wrap lg:overflow-visible">
-            <span className="mr-1 flex shrink-0 items-center gap-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-              <MapPin className="h-3 w-3 text-cyan-400" />
-              Locations:
-            </span>
-
+          <div className="clean-scroll flex items-center gap-1.5 overflow-x-auto pb-3 lg:flex-wrap">
             {CORE_LOCATIONS.map((loc) => {
               const isSelected = loc.id === selectedLocationId;
               const prob = locationProbs?.[loc.id];
@@ -215,21 +167,17 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
                 <button
                   key={loc.id}
                   onClick={() => onSelectLocation(loc.id)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                  className={`tnum flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                     isSelected
-                      ? 'border-cyan-400/60 bg-cyan-500/20 text-white shadow-sm shadow-cyan-950'
-                      : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-700 hover:bg-slate-800/70'
+                      ? 'bg-white text-zinc-950 shadow-sm'
+                      : 'bg-[#181a1f] text-zinc-300 hover:bg-[#22252c] hover:text-white'
                   }`}
                 >
                   <span>{loc.shortName}</span>
                   {prob !== undefined && (
                     <span
-                      className={`rounded px-1.5 py-0.2 font-mono-num text-[10px] font-bold ${
-                        prob >= 40
-                          ? 'bg-cyan-400/25 text-cyan-200'
-                          : prob >= 18
-                            ? 'bg-sky-500/20 text-sky-300'
-                            : 'bg-slate-800 text-slate-400'
+                      className={`text-[11px] ${
+                        isSelected ? 'font-semibold text-sky-700' : 'text-zinc-400'
                       }`}
                     >
                       {prob}%
@@ -239,27 +187,26 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
               );
             })}
 
-            <div className="mx-1 h-4 w-px shrink-0 bg-slate-800" />
-            <span className="shrink-0 text-[10px] font-semibold tracking-wider text-amber-400/80 uppercase">
-              Benchmarks:
-            </span>
+            <div className="mx-1 h-3.5 w-px shrink-0 bg-zinc-800" />
 
             {BENCHMARK_LOCATIONS.map((loc) => {
               const isSelected = loc.id === selectedLocationId;
               const prob = locationProbs?.[loc.id];
+              const cleanLabel =
+                loc.id === 'troutdale' ? 'Troutdale · Gorge' : 'Council Crest · 1,073 ft';
               return (
                 <button
                   key={loc.id}
                   onClick={() => onSelectLocation(loc.id)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1 text-xs font-medium transition ${
+                  className={`tnum flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                     isSelected
-                      ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
-                      : 'border-amber-500/25 bg-amber-950/20 text-amber-200/80 hover:border-amber-400/45 hover:text-amber-100'
+                      ? 'bg-amber-400 text-zinc-950 shadow-sm'
+                      : 'bg-[#181a1f] text-zinc-400 hover:bg-[#22252c] hover:text-zinc-200'
                   }`}
                 >
-                  <span>{loc.shortName}</span>
+                  <span>{cleanLabel}</span>
                   {prob !== undefined && (
-                    <span className="rounded bg-amber-500/20 px-1.5 py-0.2 font-mono-num text-[10px] font-bold text-amber-200">
+                    <span className={isSelected ? 'font-semibold text-zinc-900' : 'text-zinc-500'}>
                       {prob}%
                     </span>
                   )}
