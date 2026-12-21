@@ -3,7 +3,6 @@ import {
   ChevronDown,
   ChevronUp,
   CloudRain,
-  CloudSnow,
   Droplets,
   ExternalLink,
   Mountain,
@@ -30,8 +29,8 @@ interface DailyBarRow {
   isDay: boolean;
   lowF: number;
   highF: number;
-  precipProbPct: number;
-  isSnowOrMix: boolean;
+  displayPct: number;
+  metricUnit: 'snow' | 'rain';
 }
 
 export const HeroVerdict: React.FC<HeroVerdictProps> = ({
@@ -67,30 +66,22 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
       const lowF = Math.round(Math.min(...temps));
       const highF = Math.round(Math.max(...temps));
       const totalPrecip = pts.reduce((s, p) => s + (p.precipIn ?? 0), 0);
-      const totalSnow = pts.reduce((s, p) => s + (p.snowIn ?? 0), 0);
-      const minWb = Math.min(...pts.map((p) => p.wetBulbF ?? p.tempF ?? 45));
 
       const isEve = dk === dataset.christmasEveDate;
       const isDay = dk === dataset.christmasDayDate;
 
-      const ensBands = bundle.ensembleHourly.filter((b) => b.timeIso.startsWith(dk));
-      const peakEnsSnow =
-        ensBands.length > 0 ? Math.max(...ensBands.map((b) => b.hourlySnowProbPct)) : 0;
+      const rainProbPct = Math.min(
+        95,
+        Math.round(totalPrecip >= 0.25 ? 80 : totalPrecip >= 0.1 ? 60 : totalPrecip * 320)
+      );
 
-      const isSnowOrMix =
-        (isEve && bundle.christmasEve.flakeProbPct >= 20) ||
-        (isDay && bundle.christmasDay.flakeProbPct >= 20) ||
-        totalSnow >= 0.05 ||
-        (totalPrecip >= 0.04 && minWb <= 33.5);
-
-      const precipProbPct = isEve
+      // Explicitly separate Christmas snow odds on Dec 24-25 from regular-day rain probability!
+      const isHoliday = isEve || isDay;
+      const displayPct = isEve
         ? bundle.christmasEve.flakeProbPct
         : isDay
           ? bundle.christmasDay.flakeProbPct
-          : Math.min(
-              95,
-              Math.round(Math.max(peakEnsSnow, totalPrecip >= 0.25 ? 80 : totalPrecip * 300))
-            );
+          : rainProbPct;
 
       const d = new Date(`${dk}T12:00:00-08:00`);
       rows.push({
@@ -105,8 +96,8 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
         isDay,
         lowF,
         highF,
-        precipProbPct,
-        isSnowOrMix,
+        displayPct,
+        metricUnit: isHoliday ? 'snow' : 'rain',
       });
     }
     return rows.slice(0, 8);
@@ -122,7 +113,6 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
   const day = bundle.christmasDay;
   const combined = bundle.combinedHolidayFlakeProbPct;
 
-  // Crisp CARROT/Apple daytime winter sky in Light Mode; calm Mercury night winter sky in Dark Mode
   const skyGradient = isLight
     ? combined >= 22
       ? 'linear-gradient(155deg, #2266a8 0%, #1d518c 55%, #173d6e 100%)'
@@ -133,27 +123,30 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
         ? 'linear-gradient(155deg, #24476b 0%, #19324d 55%, #132236 100%)'
         : 'linear-gradient(155deg, #1f3a58 0%, #162a40 55%, #121e2e 100%)';
 
-  const primaryAnswer =
+  const plainVerdictLine =
     combined >= 50
-      ? 'Snow or wet mix is genuinely in play'
-      : combined >= 22
-        ? 'Small snow window, mostly on Christmas Eve'
-        : 'Cold rain favored, slight outlier watch';
+      ? 'Snow or a wet rain/snow mix is genuinely in play over Christmas.'
+      : combined >= 20
+        ? 'Chilly rain is still more likely, with a window for wet snow mixing in (mainly Christmas Eve).'
+        : `Chilly Pacific rain is likely, with only a ${combined}% outlier chance that snowflakes mix in.`;
 
   const peakGorgeMb = eve.gorgeGradientMb ?? day.gorgeGradientMb ?? 0;
 
   return (
     <section className="space-y-4">
-      {/* Top 2-Column Native Weather Layout: Mercury Sky Hero + Carrot/Hello Weather 8-Day Range Bars */}
       <div className="grid gap-4 lg:grid-cols-12">
-        {/* Left (7 cols): Atmospheric Sky Card */}
+        {/* Left (7 cols): Atmospheric Sky Card with Unmistakable Snow Percentage Readout */}
         <div
           className="flex flex-col justify-between rounded-[26px] p-6 text-white shadow-md sm:p-7 lg:col-span-7"
           style={{ background: skyGradient }}
         >
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
+                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-sky-200 uppercase">
+                  <Snowflake className="h-3.5 w-3.5" />
+                  <span>Dec 24–25 Christmas Snow Odds</span>
+                </div>
                 <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                   {location.name}
                 </h1>
@@ -163,72 +156,89 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
               </div>
 
               <span className="tnum rounded-full bg-white/16 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs">
-                Confidence: {bundle.confidenceLabel} ({bundle.confidenceScore}%)
+                Model Confidence: {bundle.confidenceLabel} ({bundle.confidenceScore}%)
               </span>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-baseline gap-4">
-              <div className="tnum text-7xl font-semibold tracking-tighter text-white sm:text-8xl">
+            {/* Mobile-Proof Locked Percentage + Explicit Unit Label */}
+            <div className="mt-6 flex items-center gap-3.5 sm:gap-5">
+              <div className="tnum shrink-0 text-6xl font-bold tracking-tighter text-white sm:text-8xl">
                 {combined}%
               </div>
-              <div className="max-w-xs">
-                <div className="text-lg leading-snug font-medium text-white">{primaryAnswer}</div>
-                <div className="mt-1 text-xs leading-relaxed text-sky-100/85">
-                  Chance of seeing snowflakes in the air on Dec 24 or Dec 25 across{' '}
-                  {bundle.ensembleTotalMembers || 122} ensemble runs and 9 weather models.
+              <div className="min-w-0">
+                <div className="text-lg leading-tight font-semibold text-white sm:text-2xl">
+                  Chance of Seeing Snow
+                </div>
+                <div className="mt-1 text-xs font-medium text-sky-100/90 sm:text-sm">
+                  On Christmas Eve or Christmas Day (Dec 24–25)
                 </div>
               </div>
             </div>
 
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-sky-50/95">
+            {/* Clear Rain-vs-Snow Takeaway */}
+            <div className="mt-4 rounded-2xl bg-white/10 px-4 py-3">
+              <div className="text-sm font-medium text-white">{plainVerdictLine}</div>
+              <div className="mt-0.5 text-xs text-sky-100/80">
+                Calculated across {bundle.ensembleTotalMembers || 122} ensemble simulations and 9
+                operational weather models.
+              </div>
+            </div>
+
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-sky-50/90">
               {location.microclimateNotes}
               {location.hillCallout ? ` (${location.hillCallout}.)` : ''}
             </p>
           </div>
 
-          <div className="mt-7 grid grid-cols-2 gap-4 border-t border-white/16 pt-4 sm:grid-cols-4">
+          {/* Bottom 4 Sub-Stats: Every Number Explicitly Explains Its Purpose */}
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/16 pt-4 sm:grid-cols-4">
             <div>
-              <div className="text-xs text-sky-100/75">Christmas Eve</div>
+              <div className="text-xs text-sky-100/75">Xmas Eve Snow</div>
               <div className="tnum mt-0.5 text-lg font-semibold text-white">
                 {eve.flakeProbPct}%{' '}
-                <span className="text-xs font-normal text-sky-100/80">
-                  ({eve.highTempF ?? '--'}°/{eve.lowTempF ?? '--'}°)
-                </span>
+                <span className="text-xs font-normal text-sky-100/85">snow</span>
+              </div>
+              <div className="tnum text-[11px] text-sky-100/70">
+                High {eve.highTempF ?? '--'}° / Low {eve.lowTempF ?? '--'}°
               </div>
             </div>
 
             <div>
-              <div className="text-xs text-sky-100/75">Christmas Day</div>
+              <div className="text-xs text-sky-100/75">Xmas Day Snow</div>
               <div className="tnum mt-0.5 text-lg font-semibold text-white">
                 {day.flakeProbPct}%{' '}
-                <span className="text-xs font-normal text-sky-100/80">
-                  ({day.highTempF ?? '--'}°/{day.lowTempF ?? '--'}°)
-                </span>
+                <span className="text-xs font-normal text-sky-100/85">snow</span>
+              </div>
+              <div className="tnum text-[11px] text-sky-100/70">
+                High {day.highTempF ?? '--'}° / Low {day.lowTempF ?? '--'}°
               </div>
             </div>
 
             <div>
-              <div className="text-xs text-sky-100/75">Dusting (0.2&quot;+)</div>
+              <div className="text-xs text-sky-100/75">Sticking Snow</div>
               <div className="tnum mt-0.5 text-lg font-semibold text-white">
-                {Math.max(eve.dustingProbPct, day.dustingProbPct)}%
+                {Math.max(eve.dustingProbPct, day.dustingProbPct)}%{' '}
+                <span className="text-xs font-normal text-sky-100/85">odds</span>
               </div>
+              <div className="tnum text-[11px] text-sky-100/70">0.2&quot;+ on grass/roofs</div>
             </div>
 
             <div>
-              <div className="text-xs text-sky-100/75">Gorge Gradient</div>
+              <div className="text-xs text-sky-100/75">East-Wind Push</div>
               <div className="tnum mt-0.5 text-lg font-semibold text-white">
                 {peakGorgeMb >= 0 ? `+${peakGorgeMb.toFixed(1)}` : peakGorgeMb.toFixed(1)} mb
               </div>
+              <div className="text-[11px] text-sky-100/70">Gorge pressure diff</div>
             </div>
           </div>
         </div>
 
-        {/* Right (5 cols): 8-Day Temperature Range Card */}
+        {/* Right (5 cols): 8-Day Outlook Explicitly Distinguishing "rain" vs "snow" */}
         <div className="wx-card flex flex-col justify-between rounded-[26px] p-5 sm:p-6 lg:col-span-5">
           <div>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                8-Day Outlook &amp; Holiday Window
+                8-Day Temps · Rain vs. Holiday Snow
               </h2>
               <span className="text-[11px] text-[var(--text-faint)]">NBM 2.5km + Ensemble</span>
             </div>
@@ -247,14 +257,14 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
                 return (
                   <div
                     key={row.dateKey}
-                    className={`flex items-center gap-2.5 py-2.5 ${
+                    className={`flex items-center gap-2 py-2.5 ${
                       isHoliday ? '-mx-2.5 rounded-xl px-2.5' : ''
                     }`}
                     style={
                       isHoliday ? { backgroundColor: 'var(--row-highlight)' } : undefined
                     }
                   >
-                    <div className="w-[118px] shrink-0 whitespace-nowrap">
+                    <div className="w-[112px] shrink-0 whitespace-nowrap">
                       <span
                         className={`text-sm ${
                           isHoliday
@@ -269,18 +279,27 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
                       </span>
                     </div>
 
-                    <div className="flex w-16 shrink-0 items-center gap-1.5">
-                      {row.isSnowOrMix ? (
-                        <CloudSnow className="h-4 w-4 shrink-0 text-sky-500" />
-                      ) : row.precipProbPct >= 25 ? (
-                        <CloudRain className="h-4 w-4 shrink-0 text-sky-500" />
+                    {/* Explicit "% snow" on Dec 24-25 vs "% rain" on non-holiday days */}
+                    <div className="flex w-[86px] shrink-0 items-center gap-1.5 whitespace-nowrap">
+                      {row.metricUnit === 'snow' ? (
+                        <>
+                          <Snowflake className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                          <span className="tnum text-xs font-semibold text-sky-600 dark:text-sky-300">
+                            {row.displayPct}% snow
+                          </span>
+                        </>
+                      ) : row.displayPct >= 12 ? (
+                        <>
+                          <CloudRain className="h-3.5 w-3.5 shrink-0 text-blue-500/80 dark:text-blue-400/80" />
+                          <span className="tnum text-xs text-[var(--text-muted)]">
+                            {row.displayPct}% rain
+                          </span>
+                        </>
                       ) : (
-                        <Sun className="h-4 w-4 shrink-0 text-amber-500" />
-                      )}
-                      {row.precipProbPct >= 5 && (
-                        <span className="tnum text-xs font-semibold text-sky-600 dark:text-sky-400">
-                          {row.precipProbPct}%
-                        </span>
+                        <>
+                          <Sun className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                          <span className="text-xs text-[var(--text-faint)]">Dry</span>
+                        </>
                       )}
                     </div>
 
@@ -323,49 +342,51 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
         </div>
       </div>
 
-      {/* 6 Matte Detail Tiles */}
+      {/* 6 Self-Explanatory Detail Tiles */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <div className="wx-card rounded-[20px] p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-sky-600 uppercase dark:text-sky-400">
             <Snowflake className="h-3.5 w-3.5" />
-            <span>Dec 24 Eve</span>
+            <span>Eve Snow Chance</span>
           </div>
           <div className="tnum mt-2 text-2xl font-semibold text-[var(--text-primary)]">
             {eve.flakeProbPct}%
           </div>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {eve.ensembleMembersWithFlakes} of {eve.ensembleMembersTotal} runs show flakes
+            Dec 24 · {eve.ensembleMembersWithFlakes} of {eve.ensembleMembersTotal} runs show flakes
           </p>
         </div>
 
         <div className="wx-card rounded-[20px] p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-amber-600 uppercase dark:text-amber-400">
             <Snowflake className="h-3.5 w-3.5" />
-            <span>Dec 25 Day</span>
+            <span>Xmas Snow Chance</span>
           </div>
           <div className="tnum mt-2 text-2xl font-semibold text-[var(--text-primary)]">
             {day.flakeProbPct}%
           </div>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {day.ensembleMembersWithFlakes} of {day.ensembleMembersTotal} runs show flakes
+            Dec 25 · {day.ensembleMembersWithFlakes} of {day.ensembleMembersTotal} runs show flakes
           </p>
         </div>
 
         <div className="wx-card rounded-[20px] p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-teal-600 uppercase dark:text-teal-400">
             <Thermometer className="h-3.5 w-3.5" />
-            <span>Min Wet-Bulb</span>
+            <span>Coldest Wet-Bulb</span>
           </div>
           <div className="tnum mt-2 text-2xl font-semibold text-[var(--text-primary)]">
-            {eve.minWetBulbF !== null ? `${eve.minWetBulbF}°` : '--'}
+            {eve.minWetBulbF !== null ? `${eve.minWetBulbF}°F` : '--'}
           </div>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">Needs 33.5° or lower for snow</p>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            Evaporative temp (needs ≤33.5° for snow)
+          </p>
         </div>
 
         <div className="wx-card rounded-[20px] p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-indigo-600 uppercase dark:text-indigo-400">
             <Mountain className="h-3.5 w-3.5" />
-            <span>Snow Level</span>
+            <span>Lowest Snow Level</span>
           </div>
           <div className="tnum mt-2 text-2xl font-semibold text-[var(--text-primary)]">
             {eve.minFreezingLevelFt !== null
@@ -373,46 +394,47 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
               : '--'}
           </div>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Station sits at {location.elevationFt.toLocaleString()} ft
+            32°F altitude (station is {location.elevationFt.toLocaleString()} ft)
           </p>
         </div>
 
         <div className="wx-card rounded-[20px] p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
             <Wind className="h-3.5 w-3.5" />
-            <span>Gorge Flow</span>
+            <span>Gorge East Wind</span>
           </div>
           <div className="tnum mt-2 text-2xl font-semibold text-[var(--text-primary)]">
             {peakGorgeMb >= 0 ? `+${peakGorgeMb.toFixed(1)}` : peakGorgeMb.toFixed(1)} mb
           </div>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             {peakGorgeMb >= 3.5
-              ? 'Strong cold east outflow'
+              ? 'Strong cold east push (KDLS−KTTD)'
               : peakGorgeMb >= 1.2
                 ? 'Light east Gorge breeze'
-                : 'Milder west/valley flow'}
+                : 'Milder west/valley air'}
           </p>
         </div>
 
         <div className="wx-card rounded-[20px] p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-blue-600 uppercase dark:text-blue-400">
             <Droplets className="h-3.5 w-3.5" />
-            <span>Snow Range</span>
+            <span>Expected Snowfall</span>
           </div>
           <div className="tnum mt-2 text-2xl font-semibold text-[var(--text-primary)]">
             {eve.snowRangeIn.median}&quot;–{Math.max(eve.snowRangeIn.p90, day.snowRangeIn.p90)}&quot;
           </div>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Outlier ceiling: {Math.max(eve.snowRangeIn.maxOutlier, day.snowRangeIn.maxOutlier)}&quot;
+            Dec 24–25 range (outlier:{' '}
+            {Math.max(eve.snowRangeIn.maxOutlier, day.snowRangeIn.maxOutlier)}&quot;)
           </p>
         </div>
       </div>
 
-      {/* Saved Locations Comparison Strip + NWS Portland Forecaster Note */}
+      {/* All Metro Locations Comparison Strip with Explicit "% snow" */}
       <div className="wx-card rounded-[24px] p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-            All Metro Locations · Christmas Eve &amp; Day Snow Chance
+            Compare All Locations · Dec 24–25 Christmas Snow Chance
           </h2>
           {dataset.nwsDiscussion && (
             <button
@@ -453,25 +475,28 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
                   <div className="tnum text-[11px] text-[var(--text-muted)]">
                     {isBench
                       ? loc.id === 'troutdale'
-                        ? 'Gorge ref'
-                        : '1,073 ft ref'
-                      : `${loc.elevationFt} ft`}
+                        ? 'Gorge wind ref'
+                        : '1,073 ft snow ref'
+                      : `${loc.elevationFt} ft elev`}
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-baseline justify-between">
-                  <span
-                    className={`tnum text-xl font-semibold ${
-                      b.combinedHolidayFlakeProbPct >= 25
-                        ? 'text-sky-600 dark:text-sky-300'
-                        : 'text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {b.combinedHolidayFlakeProbPct}%
-                  </span>
-                  <span className="tnum text-[11px] text-[var(--text-muted)]">
-                    {b.christmasEve.lowTempF ?? '--'}°
-                  </span>
+                <div className="mt-3">
+                  <div className="flex items-baseline gap-1">
+                    <span
+                      className={`tnum text-xl font-semibold ${
+                        b.combinedHolidayFlakeProbPct >= 25
+                          ? 'text-sky-600 dark:text-sky-300'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {b.combinedHolidayFlakeProbPct}%
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--text-muted)]">snow</span>
+                  </div>
+                  <div className="tnum mt-0.5 text-[10px] text-[var(--text-faint)]">
+                    Xmas low {b.christmasEve.lowTempF ?? '--'}°F
+                  </div>
                 </div>
               </button>
             );

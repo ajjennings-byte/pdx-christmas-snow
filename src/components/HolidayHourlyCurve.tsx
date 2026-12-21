@@ -146,10 +146,16 @@ export const HolidayHourlyCurve: React.FC<HolidayHourlyCurveProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-            48-Hour Holiday Hourly Forecast · Dec 24 &amp; Dec 25
+            48-Hour Christmas Window · Dec 24 &amp; Dec 25
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-faint)]">
-            3-hour progression for {location.shortName} (NOAA NBM 2.5km + 122-run ensemble)
+            {metric === 'snowProb'
+              ? `3-hour chance of seeing snowflakes (%) in ${location.shortName}`
+              : metric === 'temp'
+                ? `3-hour air temperature (°F) in ${location.shortName}`
+                : metric === 'wetbulb'
+                  ? `3-hour wet-bulb temperature (°F · needs ≤33.5° for snow) in ${location.shortName}`
+                  : `3-hour 32°F freezing-level altitude (ft) over ${location.shortName}`}
           </p>
         </div>
 

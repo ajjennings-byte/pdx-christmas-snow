@@ -268,7 +268,7 @@ export const MetroMap: React.FC<MetroMapProps> = ({
         .replace(', WA', '');
 
       const rightStat =
-        hrSnow >= 0.02 ? `${hrSnow.toFixed(1)}"` : `${bundle.combinedHolidayFlakeProbPct}%`;
+        hrSnow >= 0.02 ? `${hrSnow.toFixed(1)}" snow` : `${bundle.combinedHolidayFlakeProbPct}% snow`;
 
       const html = `
         <div style="

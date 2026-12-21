@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Moon, RefreshCw, Share, Sun } from 'lucide-react';
+import { Check, Moon, RefreshCw, Share, Snowflake, Sun } from 'lucide-react';
 import { BENCHMARK_LOCATIONS, CORE_LOCATIONS } from '../config/locations';
 import { MicroLocation } from '../types/weather';
 
@@ -52,13 +52,13 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
     const prob = locationProbs?.[selectedLocationId];
     const text =
       prob !== undefined
-        ? `${activeLoc.name}: ${prob}% chance of seeing snow over Christmas Eve & Christmas Day.`
-        : `Christmas weather forecast for ${activeLoc.name}`;
+        ? `${activeLoc.name}: ${prob}% chance of seeing snow on Christmas Eve or Christmas Day.`
+        : `Christmas snow forecast for ${activeLoc.name}`;
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${activeLoc.shortName} Christmas Weather`,
+          title: `Will It Snow on Christmas? · ${activeLoc.shortName}`,
           text,
           url: shareUrl.toString(),
         });
@@ -86,17 +86,21 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
       }}
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Clean Native App Top Bar */}
+        {/* Focal Question Header + Action Controls */}
         <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
           <button
             onClick={() => onChangePage('forecast')}
             className="text-left focus:outline-none"
           >
-            <div className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)] sm:text-base">
-              Portland &amp; SW WA Christmas Weather
+            <div className="flex items-center gap-2">
+              <Snowflake className="h-4 w-4 shrink-0 text-sky-500" />
+              <span className="text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
+                Will It Snow on Christmas?
+              </span>
             </div>
-            <div className="tnum text-xs text-[var(--text-muted)]">
-              Dec 24 &amp; 25 snow outlook{updatedLabel ? ` · Updated ${updatedLabel}` : ''}
+            <div className="tnum mt-0.5 text-xs text-[var(--text-muted)]">
+              Portland &amp; SW WA · Dec 24–25 Multi-Model Snow Tracker
+              {updatedLabel ? ` · Updated ${updatedLabel}` : ''}
             </div>
           </button>
 
@@ -114,7 +118,7 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                Forecast
+                Snow Forecast
               </button>
               <button
                 onClick={() => onChangePage('models')}
@@ -142,7 +146,6 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
               </button>
             )}
 
-            {/* Light Mode vs Dark Mode Toggle Button */}
             <button
               onClick={onToggleTheme}
               title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
@@ -191,7 +194,7 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
           </div>
         </div>
 
-        {/* Clean Location Pill Strip */}
+        {/* Location Pill Strip with Explicit "% snow" Labels */}
         {activePage === 'forecast' && (
           <div className="clean-scroll flex items-center gap-1.5 overflow-x-auto pb-3 lg:flex-wrap">
             {CORE_LOCATIONS.map((loc) => {
@@ -201,7 +204,7 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
                 <button
                   key={loc.id}
                   onClick={() => onSelectLocation(loc.id)}
-                  className={`tnum flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                  className={`tnum flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                     isSelected
                       ? isLight
                         ? 'bg-slate-900 text-white shadow-xs'
@@ -220,7 +223,7 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
                           : 'text-[var(--text-muted)]'
                       }`}
                     >
-                      {prob}%
+                      · {prob}% snow
                     </span>
                   )}
                 </button>
@@ -241,7 +244,7 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
                 <button
                   key={loc.id}
                   onClick={() => onSelectLocation(loc.id)}
-                  className={`tnum flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  className={`tnum flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                     isSelected
                       ? 'bg-amber-400 text-zinc-950 shadow-xs'
                       : 'bg-[var(--bg-pill)] text-[var(--text-muted)] hover:bg-[var(--bg-pill-hover)] hover:text-[var(--text-primary)]'
@@ -250,11 +253,11 @@ export const TopNavHud: React.FC<TopNavHudProps> = ({
                   <span>{cleanLabel}</span>
                   {prob !== undefined && (
                     <span
-                      className={
+                      className={`text-[11px] ${
                         isSelected ? 'font-semibold text-zinc-900' : 'text-[var(--text-faint)]'
-                      }
+                      }`}
                     >
-                      {prob}%
+                      · {prob}% snow
                     </span>
                   )}
                 </button>
