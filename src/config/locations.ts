@@ -87,6 +87,21 @@ export const MICRO_LOCATIONS: MicroLocation[] = [
     snowAdvantageScore: 6,
   },
   {
+    id: 'damascus',
+    name: 'Damascus, OR',
+    shortName: 'Damascus',
+    state: 'OR',
+    role: 'core',
+    lat: 45.4148,
+    lon: -122.459,
+    elevationFt: 710,
+    hillCallout: 'Boring Lava Domes & Damascus ridges climb from 600 to 1,050+ ft',
+    tagline: 'SE Metro Uplands & Boring Lava Domes',
+    microclimateNotes:
+      'Perched ~710 ft up on the volcanic uplands between Happy Valley and Boring, Damascus runs ~2.2°F colder than Downtown Portland and catches cold Gorge east-wind spillover—often sticking snow hours before the valley floor.',
+    snowAdvantageScore: 9,
+  },
+  {
     id: 'troutdale',
     name: 'Troutdale / Gorge Mouth',
     shortName: 'Troutdale (Gorge)',

@@ -99,8 +99,8 @@ export const MetroMap: React.FC<MetroMapProps> = ({
     });
     map.fitBounds(
       [
-        [45.48, -123.15],
-        [45.73, -122.36],
+        [45.39, -123.15],
+        [45.73, -122.35],
       ],
       { padding: [32, 32] }
     );
@@ -205,6 +205,7 @@ export const MetroMap: React.FC<MetroMapProps> = ({
       'downtown-vancouver': 'translate(-45%, -108%)',
       felida: 'translate(-50%, -108%)',
       'forest-grove': 'translate(-50%, -108%)',
+      damascus: 'translate(-50%, 10px)',
       camas: 'translate(-42%, -110%)',
       troutdale: 'translate(-20%, 10px)',
     };

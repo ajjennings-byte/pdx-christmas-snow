@@ -17,6 +17,7 @@ const LOCATIONS = [
   { id: 'downtown-vancouver', lat: 45.628, lon: -122.6739, elev: 85 },
   { id: 'felida', lat: 45.7093, lon: -122.7059, elev: 235 },
   { id: 'forest-grove', lat: 45.5198, lon: -123.1107, elev: 175 },
+  { id: 'damascus', lat: 45.4148, lon: -122.459, elev: 710 },
   { id: 'troutdale', lat: 45.5494, lon: -122.3895, elev: 39 },
   { id: 'council-crest', lat: 45.4989, lon: -122.7088, elev: 1073 },
 ];

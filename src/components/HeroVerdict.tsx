@@ -451,7 +451,7 @@ export const HeroVerdict: React.FC<HeroVerdictProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-9">
           {[...CORE_LOCATIONS, ...BENCHMARK_LOCATIONS].map((loc) => {
             const b = dataset.locations[loc.id];
             if (!b) return null;
