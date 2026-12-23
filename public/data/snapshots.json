@@ -1,5 +1,5 @@
 {
-  "updatedAtIso": "2026-12-22T20:28:31.080Z",
+  "updatedAtIso": "2026-12-23T20:01:36.534Z",
   "snapshots": [
     {
       "capturedAtIso": "2026-12-19T16:26:21.668Z",
@@ -320,6 +320,75 @@
           "eveFlakeProbPct": 1,
           "dayFlakeProbPct": 10,
           "combinedFlakeProbPct": 11,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        }
+      }
+    },
+    {
+      "capturedAtIso": "2026-12-23T20:01:36.534Z",
+      "dateLabel": "Dec 23, 12:01 PM",
+      "locations": {
+        "downtown-pdx": {
+          "eveFlakeProbPct": 1,
+          "dayFlakeProbPct": 1,
+          "combinedFlakeProbPct": 2,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        },
+        "st-johns": {
+          "eveFlakeProbPct": 1,
+          "dayFlakeProbPct": 1,
+          "combinedFlakeProbPct": 2,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        },
+        "camas": {
+          "eveFlakeProbPct": 1,
+          "dayFlakeProbPct": 7,
+          "combinedFlakeProbPct": 8,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        },
+        "downtown-vancouver": {
+          "eveFlakeProbPct": 1,
+          "dayFlakeProbPct": 1,
+          "combinedFlakeProbPct": 2,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        },
+        "felida": {
+          "eveFlakeProbPct": 1,
+          "dayFlakeProbPct": 1,
+          "combinedFlakeProbPct": 2,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        },
+        "forest-grove": {
+          "eveFlakeProbPct": 1,
+          "dayFlakeProbPct": 1,
+          "combinedFlakeProbPct": 2,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        },
+        "damascus": {
+          "eveFlakeProbPct": 2,
+          "dayFlakeProbPct": 11,
+          "combinedFlakeProbPct": 12,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        },
+        "troutdale": {
+          "eveFlakeProbPct": 1,
+          "dayFlakeProbPct": 7,
+          "combinedFlakeProbPct": 8,
+          "eveDustingProbPct": 0,
+          "dayDustingProbPct": 0
+        },
+        "council-crest": {
+          "eveFlakeProbPct": 1,
+          "dayFlakeProbPct": 2,
+          "combinedFlakeProbPct": 3,
           "eveDustingProbPct": 0,
           "dayDustingProbPct": 0
         }
